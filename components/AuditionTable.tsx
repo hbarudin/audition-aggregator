@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { Audition } from '@/lib/types';
 import AuditionCard from '@/components/AuditionCard';
 import Highlight from '@/components/Highlight';
+import NewTabNote from '@/components/NewTabNote';
 import { track } from '@/lib/analytics';
 import {
   Table,
@@ -161,6 +162,7 @@ export default function AuditionTable({
                           className="hover:text-link hover:underline transition-colors"
                         >
                           <Highlight text={a.theater?.name ?? ''} query={query} />
+                          <NewTabNote />
                         </a>
                       ) : (
                         <Highlight text={a.theater?.name ?? ''} query={query} />

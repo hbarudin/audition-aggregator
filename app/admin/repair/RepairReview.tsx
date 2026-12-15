@@ -3,6 +3,7 @@
 import { useActionState, useMemo, useState } from 'react';
 import { applyDecisions, ApplyState } from './actions';
 import { AppliedRecord, Finding, Report, VERDICT_BLURB } from '@/lib/repair/report-types';
+import NewTabNote from '@/components/NewTabNote';
 
 const VERDICT_STYLE: Record<string, string> = {
   CURRENT_URL_OK: 'bg-success-muted text-success border-success-border',
@@ -188,6 +189,7 @@ export default function RepairReview({
                           className="text-xs text-link hover:underline"
                         >
                           #{f.issueNumber}
+                          <NewTabNote />
                         </a>
                       )}
                     </div>
@@ -228,6 +230,7 @@ export default function RepairReview({
                           className="font-mono text-xs text-link hover:underline break-all"
                         >
                           {f.recommendedUrl}
+                          <NewTabNote />
                         </a>
                         {f.candidateSource && (
                           <span className="text-xs text-muted-foreground">
@@ -301,6 +304,7 @@ export default function RepairReview({
                         className="text-xs text-link hover:underline"
                       >
                         #{f.issueNumber}
+                        <NewTabNote />
                       </a>
                     )}
                     <span className="text-xs text-muted-foreground">{record.detail}</span>

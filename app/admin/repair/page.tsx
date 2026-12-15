@@ -4,6 +4,7 @@ import { isAdmin } from '@/lib/admin';
 import { listReports, readApplied, readReport } from '@/lib/repair/report';
 import { logout } from '../login/actions';
 import RepairReview from './RepairReview';
+import NewTabNote from '@/components/NewTabNote';
 
 export const metadata: Metadata = { title: 'Theater repair' };
 
@@ -112,6 +113,7 @@ export default async function RepairPage({
                       className="text-xs text-link hover:underline"
                     >
                       #{r.issueNumber}
+                      <NewTabNote />
                     </a>
                   )}
                 </div>

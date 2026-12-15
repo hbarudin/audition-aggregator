@@ -1,6 +1,7 @@
 import { Audition } from '@/lib/types';
 import Highlight from '@/components/Highlight';
 import { track } from '@/lib/analytics';
+import NewTabNote from '@/components/NewTabNote';
 
 /**
  * The narrow-screen counterpart to AuditionTable. Carries the same facts as a
@@ -46,7 +47,16 @@ export default function AuditionCard({
             }
             className="shrink-0 -my-2 -mr-2 py-2 pl-2 pr-2 text-sm text-link hover:underline"
           >
-            View posting →
+            {/* Every card has this link, so out of context (a screen reader's
+                links list) the bare text could not say which posting. */}
+            View posting
+            <span className="sr-only">
+              {' for '}
+              {audition.show_name ? `${audition.show_name} at ` : ''}
+              {theater?.name}
+            </span>
+            <span aria-hidden> →</span>
+            <NewTabNote />
           </a>
         )}
       </div>

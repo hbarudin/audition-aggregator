@@ -4,6 +4,7 @@ import { useActionState, useState, useEffect } from 'react';
 import Link from 'next/link';
 import { addTheater, findSimilarTheaters, SimilarTheater } from './actions';
 import { track } from '@/lib/analytics';
+import NewTabNote from '@/components/NewTabNote';
 
 const STATES = [
   'AK','AL','AR','AZ','CA','CO','CT','DC','DE','FL','GA','HI','IA','ID','IL',
@@ -158,7 +159,7 @@ export default function AddTheaterPage() {
                   <span className="font-medium">{t.name}</span>
                   {' — '}{t.city}, {t.state}
                   {t.audition_page_url && (
-                    <> · <a href={t.audition_page_url} target="_blank" rel="noreferrer" className="underline hover:text-warning">{t.audition_page_url}</a></>
+                    <> · <a href={t.audition_page_url} target="_blank" rel="noreferrer" className="underline hover:text-warning">{t.audition_page_url}<NewTabNote /></a></>
                   )}
                 </li>
               ))}

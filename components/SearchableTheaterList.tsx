@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react';
 import { Theater } from '@/lib/types';
 import { track } from '@/lib/analytics';
+import NewTabNote from '@/components/NewTabNote';
 
 interface Props {
   theaters: Theater[];
@@ -98,6 +99,7 @@ export default function SearchableTheaterList({ theaters }: Props) {
                         className="text-sm font-medium text-foreground hover:text-link hover:underline transition-colors"
                       >
                         {t.name}
+                        <NewTabNote />
                       </a>
                     ) : (
                       <span className="text-sm font-medium text-foreground">{t.name}</span>
