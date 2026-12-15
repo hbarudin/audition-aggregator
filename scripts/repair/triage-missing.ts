@@ -6,7 +6,8 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { Theater } from '../../lib/types';
 import { fetchOpenScraperIssues } from '../../scraper/github';
-import { activeDeferrals, DEFER_DAYS } from '../../lib/repair/defer';
+import { DEFER_DAYS } from '../../lib/repair/defer';
+import { SkipReason, triageSkips } from '../../lib/repair/selection';
 import { findMissingUrl, MissingFinding } from './find-url';
 
 /**
@@ -41,33 +42,6 @@ function nextFreePath(stamp: string): string {
   }
 }
 
-/** Ids already handled or already queued, across both tracks' reports. */
-function excluded(): Set<string> {
-  const out = new Set<string>();
-  let files: string[] = [];
-  try {
-    files = fs.readdirSync(REPAIR_DIR);
-  } catch {
-    return out;
-  }
-  for (const f of files.filter((x) => x.endsWith('.applied.json'))) {
-    try {
-      for (const r of JSON.parse(fs.readFileSync(path.join(REPAIR_DIR, f), 'utf8')) ?? []) {
-        if (r?.theaterId) out.add(r.theaterId);
-      }
-    } catch { /* unreadable */ }
-  }
-  for (const f of files.filter((x) => x.endsWith('.evidence.json'))) {
-    try {
-      const parsed = JSON.parse(fs.readFileSync(path.join(REPAIR_DIR, f), 'utf8'));
-      for (const finding of parsed.findings ?? []) {
-        if (finding?.theaterId) out.add(finding.theaterId);
-      }
-    } catch { /* unreadable */ }
-  }
-  return out;
-}
-
 async function main() {
   const supabase = createClient(
     process.env.SUPABASE_URL!,
@@ -77,9 +51,13 @@ async function main() {
 
   const issues = await fetchOpenScraperIssues();
   const missingIssue = new Map<string, number>();
+  const missingOpened = new Map<string, string>();
   for (const i of issues) {
     const m = i.title.match(/^Missing audition URL: (.+)$/);
-    if (m) missingIssue.set(m[1], i.number);
+    if (m) {
+      missingIssue.set(m[1], i.number);
+      missingOpened.set(m[1], i.createdAt);
+    }
   }
 
   const { data, error } = await supabase
@@ -100,15 +78,13 @@ async function main() {
   if (only) targets = targets.filter((t) => t.name.toLowerCase().includes(only.toLowerCase()));
 
   if (!hasFlag('redo') && !only) {
-    const skip = excluded();
-    const before = targets.length;
-    targets = targets.filter((t) => !skip.has(t.id));
-    if (before - targets.length) console.log(`Skipping ${before - targets.length} already handled or queued`);
+    const skips = triageSkips(new Map(targets.map((t) => [t.id, missingOpened.get(t.name) ?? ''])));
+    targets = targets.filter((t) => !skips.has(t.id));
 
-    const snoozed = activeDeferrals();
-    const b2 = targets.length;
-    targets = targets.filter((t) => !snoozed.has(t.id));
-    if (b2 - targets.length) console.log(`Skipping ${b2 - targets.length} you passed on within ${DEFER_DAYS} days`);
+    const count = (why: SkipReason) => [...skips.values()].filter((w) => w === why).length;
+    if (count('repaired')) console.log(`Skipping ${count('repaired')} already handled since their issue opened`);
+    if (count('snoozed')) console.log(`Skipping ${count('snoozed')} you passed on within ${DEFER_DAYS} days`);
+    if (count('queued')) console.log(`Skipping ${count('queued')} already waiting for a decision in an earlier report`);
     console.log();
   }
 

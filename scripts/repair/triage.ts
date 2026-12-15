@@ -7,7 +7,8 @@ import * as path from 'path';
 import { Theater } from '../../lib/types';
 import { fetchOpenScraperIssues, OpenIssue } from '../../scraper/github';
 import { triageTheater, TriageFinding, Verdict } from './discover';
-import { activeDeferrals, DEFER_DAYS } from '../../lib/repair/defer';
+import { DEFER_DAYS } from '../../lib/repair/defer';
+import { SkipReason, triageSkips } from '../../lib/repair/selection';
 
 /**
  * Triage pass for the `scraper-issue` backlog. Writes a decision sheet; it
@@ -45,33 +46,6 @@ function nextFreePath(stamp: string): string {
   }
 }
 
-/**
- * Theaters sitting in a report that still awaits a decision. They are neither
- * repaired nor passed over -- they are already in the queue -- so a new batch
- * should not pick them up again and duplicate the work.
- */
-function alreadyQueued(acted: Set<string>, snoozed: Set<string>): Set<string> {
-  const queued = new Set<string>();
-  let files: string[];
-  try {
-    files = fs.readdirSync(REPAIR_DIR).filter((f) => f.endsWith('.evidence.json'));
-  } catch {
-    return queued;
-  }
-  for (const f of files) {
-    try {
-      const parsed = JSON.parse(fs.readFileSync(path.join(REPAIR_DIR, f), 'utf8'));
-      for (const finding of parsed.findings ?? []) {
-        const id = finding?.theaterId;
-        if (id && !acted.has(id) && !snoozed.has(id)) queued.add(id);
-      }
-    } catch {
-      /* unreadable report */
-    }
-  }
-  return queued;
-}
-
 /** Theater ids this workflow deliberately retired. */
 function retiredIds(): Set<string> {
   const ids = new Set<string>();
@@ -92,34 +66,6 @@ function retiredIds(): Set<string> {
     }
   }
   return ids;
-}
-
-/**
- * Theater ids that have already been written for. Deliberately keyed on what
- * was *applied*, not on what was triaged: leaving a row alone means "not now",
- * so it has to come back in a later batch. Only a decision that actually did
- * something -- including `playwright`, which parks a theater pending that work
- * -- takes it out of rotation.
- */
-function alreadyActedOn(): Set<string> {
-  const seen = new Set<string>();
-  let files: string[];
-  try {
-    files = fs.readdirSync(REPAIR_DIR).filter((f) => f.endsWith('.applied.json'));
-  } catch {
-    return seen;
-  }
-  for (const f of files) {
-    try {
-      const parsed = JSON.parse(fs.readFileSync(path.join(REPAIR_DIR, f), 'utf8'));
-      for (const record of Array.isArray(parsed) ? parsed : []) {
-        if (record?.theaterId) seen.add(record.theaterId);
-      }
-    } catch {
-      /* unreadable log; just do not let it hide anything */
-    }
-  }
-  return seen;
 }
 
 function arg(name: string): string | undefined {
@@ -181,26 +127,18 @@ async function main() {
   // Skip theaters an earlier batch already acted on, so --limit means "the next
   // N still needing a decision". Rows left alone come back. --redo overrides.
   if (!hasFlag('redo') && !only) {
-    const seen = alreadyActedOn();
-    const before = targets.length;
-    targets = targets.filter((t) => !seen.has(t.theater.id));
-    const repaired = before - targets.length;
-    if (repaired) console.log(`Skipping ${repaired} theater(s) already repaired (--redo to include them)`);
-
+    const skips = triageSkips(new Map(targets.map((t) => [t.theater.id, t.issue.createdAt])));
     // A theater you reviewed and passed on is snoozed, not re-queued.
-    const snoozed = hasFlag('include-deferred') ? new Map() : activeDeferrals();
-    const beforeDefer = targets.length;
-    targets = targets.filter((t) => !snoozed.has(t.theater.id));
-    const deferred = beforeDefer - targets.length;
-    if (deferred) console.log(`Skipping ${deferred} theater(s) you passed on within the last ${DEFER_DAYS} days (--include-deferred to see them)`);
+    if (hasFlag('include-deferred')) {
+      for (const [id, why] of skips) if (why === 'snoozed') skips.delete(id);
+    }
+    targets = targets.filter((t) => !skips.has(t.theater.id));
 
-    const queued = alreadyQueued(seen, new Set(snoozed.keys()));
-    const beforeQueued = targets.length;
-    targets = targets.filter((t) => !queued.has(t.theater.id));
-    const stillQueued = beforeQueued - targets.length;
-    if (stillQueued) console.log(`Skipping ${stillQueued} theater(s) already waiting for a decision in an earlier report`);
-
-    if (repaired || deferred || stillQueued) console.log();
+    const count = (why: SkipReason) => [...skips.values()].filter((w) => w === why).length;
+    if (count('repaired')) console.log(`Skipping ${count('repaired')} theater(s) already repaired since their issue opened (--redo to include them)`);
+    if (count('snoozed')) console.log(`Skipping ${count('snoozed')} theater(s) you passed on within the last ${DEFER_DAYS} days (--include-deferred to see them)`);
+    if (count('queued')) console.log(`Skipping ${count('queued')} theater(s) already waiting for a decision in an earlier report`);
+    if (skips.size) console.log();
   }
 
   const limit = arg('limit') ? parseInt(arg('limit')!, 10) : undefined;

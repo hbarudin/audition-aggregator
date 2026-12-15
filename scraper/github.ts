@@ -60,6 +60,8 @@ export interface OpenIssue {
   number: number;
   title: string;
   labels: string[];
+  /** When the issue was opened -- what the repair workflow dates its history against. */
+  createdAt: string;
 }
 
 /**
@@ -81,11 +83,11 @@ export async function fetchOpenScraperIssues(): Promise<OpenIssue[]> {
     );
     if (!res.ok) break;
 
-    const batch = await res.json() as { number: number; title: string; labels: { name: string }[] }[];
+    const batch = await res.json() as { number: number; title: string; labels: { name: string }[]; created_at: string }[];
     if (batch.length === 0) break;
 
     for (const i of batch) {
-      issues.push({ number: i.number, title: i.title, labels: i.labels.map((l) => l.name) });
+      issues.push({ number: i.number, title: i.title, labels: i.labels.map((l) => l.name), createdAt: i.created_at });
     }
     if (batch.length < 100) break;
     page++;
