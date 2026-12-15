@@ -7,6 +7,7 @@ import { distanceMiles } from '@/lib/geo/distance';
 import { resolveLocation, LocationLookup } from '@/app/actions/geocode';
 import { Button } from '@/components/ui/button';
 import { track } from '@/lib/analytics';
+import { Filters, RADII, US_STATES, applyFilters } from '@/lib/filterParams';
 
 function matches(audition: Audition, query: string): boolean {
   const needle = query.toLowerCase();
@@ -15,13 +16,6 @@ function matches(audition: Audition, query: string): boolean {
     .toLowerCase();
   return haystack.includes(needle);
 }
-
-// Theaters are placed at their city's centroid, not their street address, so
-// the error is roughly "how big is this town" -- a venue in the San Fernando
-// Valley is stored as Los Angeles and measures from downtown. That is noise at
-// 50 miles and a real distortion at 10, which is why the list starts there
-// rather than lower.
-const RADII = [10, 25, 50, 75, 100, 150, 200, 300];
 
 // A bare town name can be in 28 states, which is more buttons than anyone
 // reads. The ones we show first are the states with listings in them, so for
@@ -33,16 +27,26 @@ interface Props {
   sort: string;
   direction: string;
   basePath: string;
+  /** Read from the URL by the page, so a shared or reloaded link opens filtered. */
+  initialFilters: Filters;
 }
 
-export default function SearchableAuditionTable({ auditions, sort, direction, basePath }: Props) {
-  const [query, setQuery] = useState('');
-  const [debouncedQuery, setDebouncedQuery] = useState('');
-  const [fromDate, setFromDate] = useState('');
-  const [selectedState, setSelectedState] = useState('');
+export default function SearchableAuditionTable({
+  auditions,
+  sort,
+  direction,
+  basePath,
+  initialFilters,
+}: Props) {
+  const [query, setQuery] = useState(initialFilters.query);
+  // Seeded rather than left to the debounce, so a filtered link renders
+  // filtered on the first paint instead of flashing the full list.
+  const [debouncedQuery, setDebouncedQuery] = useState(initialFilters.query);
+  const [fromDate, setFromDate] = useState(initialFilters.fromDate);
+  const [selectedState, setSelectedState] = useState(initialFilters.state);
 
-  const [locationInput, setLocationInput] = useState('');
-  const [radius, setRadius] = useState(50);
+  const [locationInput, setLocationInput] = useState(initialFilters.near);
+  const [radius, setRadius] = useState(initialFilters.radius);
   // Null means the reader is sorting by a column instead: the two cannot both
   // govern, and whichever was touched last wins.
   const [distanceSort, setDistanceSort] = useState<'asc' | 'desc' | null>('asc');
@@ -61,6 +65,30 @@ export default function SearchableAuditionTable({ auditions, sort, direction, ba
   }, [query]);
 
   const location = locationInput.trim();
+
+  // The filters as they should appear in a link. The search term goes in only
+  // once debounced, the same moment it starts filtering the rows.
+  const filters: Filters = {
+    query: debouncedQuery,
+    state: selectedState,
+    fromDate,
+    near: location,
+    radius,
+  };
+  const filterParams = applyFilters(new URLSearchParams(), filters).toString();
+
+  // Mirrors the filters into the address bar. replaceState rather than
+  // pushState: a history entry per keystroke would make Back useless. Next
+  // syncs its router with native history calls, so this neither reloads nor
+  // refetches. Sort and dir are read from the current URL and left as they are.
+  useEffect(() => {
+    const params = applyFilters(new URLSearchParams(window.location.search), filters);
+    const search = params.toString();
+    if (search === window.location.search.replace(/^\?/, '')) return;
+    window.history.replaceState(null, '', search ? `?${search}` : window.location.pathname);
+    // filterParams is the serialized form of `filters`, so it is the whole dependency.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [filterParams]);
 
   // The lookup table lives on the server, so this is a round trip -- debounced
   // longer than the text search for that reason. A response for a query the
@@ -107,13 +135,6 @@ export default function SearchableAuditionTable({ auditions, sort, direction, ba
 
   const shownChoices =
     expandedChoices === location ? choices : choices.slice(0, CHOICES_SHOWN);
-
-  const states = [
-    'AK','AL','AR','AZ','CA','CO','CT','DC','DE','FL','GA','HI','IA','ID','IL',
-    'IN','KS','KY','LA','MA','MD','ME','MI','MN','MO','MS','MT','NC','ND','NE',
-    'NH','NJ','NM','NV','NY','OH','OK','OR','PA','RI','SC','SD','TN','TX','UT',
-    'VA','VT','WA','WI','WV','WY',
-  ];
 
   // Keyed by audition id rather than theater id: that is what the table has in
   // hand for each row, and two auditions at one theater share a distance.
@@ -215,7 +236,7 @@ export default function SearchableAuditionTable({ auditions, sort, direction, ba
           className="w-full sm:w-auto rounded-md border border-border px-3 py-1.5 text-sm text-foreground/75 focus:outline-none focus:ring-2 focus:ring-ring focus:border-transparent"
         >
           <option value="">All states</option>
-          {states.map((s) => (
+          {US_STATES.map((s) => (
             <option key={s} value={s}>{s}</option>
           ))}
         </select>
@@ -346,6 +367,7 @@ export default function SearchableAuditionTable({ auditions, sort, direction, ba
             sort={sort}
             direction={direction}
             basePath={basePath}
+            filterParams={filterParams}
             query={debouncedQuery}
             distances={distances ?? undefined}
             distanceSort={distanceSort ?? undefined}

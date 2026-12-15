@@ -17,6 +17,8 @@ interface Props {
   sort: string;
   direction: string;
   basePath: string;
+  /** The page's filters, already serialized, so sorting does not clear them. */
+  filterParams?: string;
   query?: string;
   /**
    * Miles from the location the reader entered, keyed by audition id. Absent
@@ -54,6 +56,7 @@ export default function AuditionTable({
   sort,
   direction,
   basePath,
+  filterParams = '',
   query = '',
   distances,
   distanceSort,
@@ -75,6 +78,7 @@ export default function AuditionTable({
           sort={activeColumn}
           direction={direction}
           basePath={basePath}
+          filterParams={filterParams}
           showDistance={showDistance}
           distanceSort={distanceSort}
           onSortByDistance={onSortByDistance}
@@ -111,25 +115,25 @@ export default function AuditionTable({
             </colgroup>
             <TableHeader className="bg-muted">
               <TableRow className="border-b border-border hover:bg-muted">
-                <SortableHead column="theater_name" sort={activeColumn} direction={direction} basePath={basePath} onClick={onSortByColumn}>
+                <SortableHead column="theater_name" sort={activeColumn} direction={direction} basePath={basePath} filterParams={filterParams} onClick={onSortByColumn}>
                   Theater
                 </SortableHead>
-                <SortableHead column="show_name" sort={activeColumn} direction={direction} basePath={basePath} onClick={onSortByColumn}>
+                <SortableHead column="show_name" sort={activeColumn} direction={direction} basePath={basePath} filterParams={filterParams} onClick={onSortByColumn}>
                   Show
                 </SortableHead>
-                <SortableHead column="audition_dates" sort={activeColumn} direction={direction} basePath={basePath} onClick={onSortByColumn}>
+                <SortableHead column="audition_dates" sort={activeColumn} direction={direction} basePath={basePath} filterParams={filterParams} onClick={onSortByColumn}>
                   Audition dates
                 </SortableHead>
                 {showDistance && (
                   <DistanceHead direction={distanceSort} onClick={onSortByDistance} />
                 )}
-                <SortableHead column="is_paid" sort={activeColumn} direction={direction} basePath={basePath} onClick={onSortByColumn} center>
+                <SortableHead column="is_paid" sort={activeColumn} direction={direction} basePath={basePath} filterParams={filterParams} onClick={onSortByColumn} center>
                   Paid
                 </SortableHead>
-                <SortableHead column="non_union_ok" sort={activeColumn} direction={direction} basePath={basePath} onClick={onSortByColumn} center>
+                <SortableHead column="non_union_ok" sort={activeColumn} direction={direction} basePath={basePath} filterParams={filterParams} onClick={onSortByColumn} center>
                   Non-union OK
                 </SortableHead>
-                <SortableHead column="housing" sort={activeColumn} direction={direction} basePath={basePath} onClick={onSortByColumn} center>
+                <SortableHead column="housing" sort={activeColumn} direction={direction} basePath={basePath} filterParams={filterParams} onClick={onSortByColumn} center>
                   Housing
                 </SortableHead>
               </TableRow>
@@ -198,6 +202,11 @@ export default function AuditionTable({
   );
 }
 
+function sortHref(basePath: string, column: string, dir: string, filterParams: string) {
+  const sortParams = `sort=${column}&dir=${dir}`;
+  return `${basePath}?${filterParams ? `${sortParams}&${filterParams}` : sortParams}`;
+}
+
 /**
  * Stands in for the column headers once the table is gone. Each chip carries
  * the same link a header does, so sorting works identically on a phone --
@@ -207,6 +216,7 @@ function MobileSort({
   sort,
   direction,
   basePath,
+  filterParams,
   showDistance,
   distanceSort,
   onSortByDistance,
@@ -215,6 +225,7 @@ function MobileSort({
   sort: string;
   direction: string;
   basePath: string;
+  filterParams: string;
   showDistance: boolean;
   distanceSort?: 'asc' | 'desc';
   onSortByDistance?: () => void;
@@ -244,7 +255,7 @@ function MobileSort({
         return (
           <Link
             key={column}
-            href={`${basePath}?sort=${column}&dir=${nextDir}`}
+            href={sortHref(basePath, column, nextDir, filterParams)}
             onClick={onSortByColumn}
             className={chip(isActive)}
           >
@@ -265,6 +276,7 @@ function SortableHead({
   sort,
   direction,
   basePath,
+  filterParams,
   onClick,
   center,
 }: {
@@ -273,12 +285,13 @@ function SortableHead({
   sort: string;
   direction: string;
   basePath: string;
+  filterParams: string;
   onClick?: () => void;
   center?: boolean;
 }) {
   const isActive = sort === column;
   const nextDir = isActive && direction === 'asc' ? 'desc' : 'asc';
-  const href = `${basePath}?sort=${column}&dir=${nextDir}`;
+  const href = sortHref(basePath, column, nextDir, filterParams);
 
   return (
     <TableHead className={`p-0 ${center ? 'text-center' : ''}`}>

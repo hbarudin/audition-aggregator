@@ -3,17 +3,19 @@ import { supabase } from '@/lib/supabase';
 import { Audition } from '@/lib/types';
 import { pastFilter } from '@/lib/expiry';
 import SearchableAuditionTable from '@/components/SearchableAuditionTable';
+import { parseFilters, RawSearchParams } from '@/lib/filterParams';
 
 export const revalidate = 3600;
 
 export default async function PastAuditions({
   searchParams,
 }: {
-  searchParams: Promise<{ sort?: string; dir?: string }>;
+  searchParams: Promise<RawSearchParams>;
 }) {
   const params = await searchParams;
   const validSorts = ['audition_dates', 'is_paid', 'show_name', 'theater_name', 'non_union_ok', 'housing'];
-  const sort = validSorts.includes(params.sort ?? '') ? params.sort! : 'audition_dates';
+  const sortParam = typeof params.sort === 'string' ? params.sort : '';
+  const sort = validSorts.includes(sortParam) ? sortParam : 'audition_dates';
   const direction = params.dir === 'desc' ? 'desc' : ('asc' as const);
 
   let query = supabase
@@ -58,6 +60,7 @@ export default async function PastAuditions({
           auditions={auditions as Audition[]}
           sort={sort}
           direction={direction}
+          initialFilters={parseFilters(params)}
           basePath="/past"
         />
       )}
