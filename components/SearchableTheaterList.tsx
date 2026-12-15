@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { Theater } from '@/lib/types';
+import { track } from '@/lib/analytics';
 
 interface Props {
   theaters: Theater[];
@@ -86,6 +87,9 @@ export default function SearchableTheaterList({ theaters }: Props) {
                         href={t.audition_page_url}
                         target="_blank"
                         rel="noreferrer"
+                        onClick={() =>
+                          track('listing_click', { theater: t.name, from: 'theater_list' })
+                        }
                         className="text-sm font-medium text-foreground hover:text-link hover:underline transition-colors"
                       >
                         {t.name}

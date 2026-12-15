@@ -3,6 +3,7 @@
 import { useActionState, useState, useEffect } from 'react';
 import Link from 'next/link';
 import { addTheater, findSimilarTheaters, SimilarTheater } from './actions';
+import { track } from '@/lib/analytics';
 
 const STATES = [
   'AK','AL','AR','AZ','CA','CO','CT','DC','DE','FL','GA','HI','IA','ID','IL',
@@ -25,6 +26,7 @@ export default function AddTheaterPage() {
 
   useEffect(() => {
     if (formState && 'success' in formState && formState.success) {
+      track('theater_suggest', {});
       setName('');
       setUrl('');
       setDuplicates([]);

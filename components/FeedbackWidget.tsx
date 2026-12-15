@@ -2,6 +2,7 @@
 
 import { useActionState, useState, useEffect } from 'react';
 import { submitFeedback } from '@/app/actions/feedback';
+import { track } from '@/lib/analytics';
 
 export default function FeedbackWidget() {
   const [open, setOpen] = useState(false);
@@ -9,6 +10,7 @@ export default function FeedbackWidget() {
 
   useEffect(() => {
     if (state?.success) {
+      track('feedback_submit', {});
       const timer = setTimeout(() => setOpen(false), 2000);
       return () => clearTimeout(timer);
     }

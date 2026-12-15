@@ -6,6 +6,7 @@ import AuditionTable from '@/components/AuditionTable';
 import { distanceMiles } from '@/lib/geo/distance';
 import { resolveLocation, LocationLookup } from '@/app/actions/geocode';
 import { Button } from '@/components/ui/button';
+import { track } from '@/lib/analytics';
 
 function matches(audition: Audition, query: string): boolean {
   const needle = query.toLowerCase();
@@ -167,6 +168,33 @@ export default function SearchableAuditionTable({ auditions, sort, direction, ba
           return sign * ((distances.get(a.id) ?? 0) - (distances.get(b.id) ?? 0));
         })
       : filtered;
+
+  // Reported once the inputs settle, not per keystroke: the search term is
+  // already debounced, and the lookup only settles once the reader stops
+  // typing. The counts are read inside the effect but deliberately left out of
+  // its dependencies, so a re-render alone never sends a second event.
+  const resultCount = ordered.length;
+  useEffect(() => {
+    if (debouncedQuery) track('search', { search_term: debouncedQuery, results: resultCount });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [debouncedQuery]);
+
+  useEffect(() => {
+    if (origin) track('location_set', { radius });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [origin]);
+
+  const filtersActive = Boolean(debouncedQuery || selectedState || fromDate || origin);
+  useEffect(() => {
+    if (filtersActive && resultCount === 0) {
+      track('no_results', {
+        search_term: debouncedQuery || undefined,
+        state: selectedState || undefined,
+        radius: origin ? radius : undefined,
+      });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [filtersActive && resultCount === 0, debouncedQuery, selectedState, fromDate, origin, radius]);
 
   return (
     <div>

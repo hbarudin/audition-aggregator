@@ -1,5 +1,6 @@
 import { Audition } from '@/lib/types';
 import Highlight from '@/components/Highlight';
+import { track } from '@/lib/analytics';
 
 /**
  * The narrow-screen counterpart to AuditionTable. Carries the same facts as a
@@ -36,6 +37,13 @@ export default function AuditionCard({
             href={audition.source_url}
             target="_blank"
             rel="noreferrer"
+            onClick={() =>
+              track('listing_click', {
+                theater: theater?.name ?? '',
+                show: audition.show_name ?? undefined,
+                from: 'card',
+              })
+            }
             className="shrink-0 -my-2 -mr-2 py-2 pl-2 pr-2 text-sm text-link hover:underline"
           >
             View posting →

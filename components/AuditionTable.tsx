@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { Audition } from '@/lib/types';
 import AuditionCard from '@/components/AuditionCard';
 import Highlight from '@/components/Highlight';
+import { track } from '@/lib/analytics';
 import {
   Table,
   TableBody,
@@ -146,6 +147,13 @@ export default function AuditionTable({
                           href={a.source_url}
                           target="_blank"
                           rel="noreferrer"
+                          onClick={() =>
+                            track('listing_click', {
+                              theater: a.theater?.name ?? '',
+                              show: a.show_name ?? undefined,
+                              from: 'table',
+                            })
+                          }
                           className="hover:text-link hover:underline transition-colors"
                         >
                           <Highlight text={a.theater?.name ?? ''} query={query} />
