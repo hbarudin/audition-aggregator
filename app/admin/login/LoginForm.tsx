@@ -25,7 +25,7 @@ export default function LoginForm({ next }: { next: string }) {
         />
       </div>
 
-      {state && <p className="text-sm text-destructive">{state.error}</p>}
+      {state && <p role="alert" className="text-sm text-destructive">{state.error}</p>}
 
       <button
         type="submit"

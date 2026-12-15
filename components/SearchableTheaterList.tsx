@@ -71,6 +71,10 @@ export default function SearchableTheaterList({ theaters }: Props) {
         </div>
       )}
 
+      <p role="status" className="sr-only">
+        {filtered.length === 1 ? '1 theater' : `${filtered.length} theaters`}
+      </p>
+
       {filtered.length === 0 ? (
         <p className="mt-16 text-center text-muted-foreground">No theaters match &ldquo;{debouncedQuery}&rdquo;</p>
       ) : (

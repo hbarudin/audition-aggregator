@@ -416,6 +416,13 @@ export default function SearchableAuditionTable({
       )}
       </div>
 
+      {/* Filtering happens as the reader types, with nothing else to tell a
+          screen reader the list changed. Initial content is not announced,
+          so this speaks only once a filter moves the count. */}
+      <p role="status" className="sr-only">
+        {ordered.length === 1 ? '1 audition' : `${ordered.length} auditions`}
+      </p>
+
       {/* Above the empty state as well as the table: when every match is a
           listing that doesn't say, this note is the way out. */}
       {unstatedCount > 0 && (

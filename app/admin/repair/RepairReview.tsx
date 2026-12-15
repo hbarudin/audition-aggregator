@@ -111,6 +111,12 @@ export default function RepairReview({
         </span>
       </div>
 
+      {/* Off-screen and always mounted, so it neither leaves an empty gap in
+          the column nor misses the announcement when results arrive. */}
+      <p role="status" className="sr-only">
+        {lastResults ? `Applied ${lastResults.filter((r) => r.ok).length} change(s)` : ''}
+      </p>
+
       {lastResults && (
         <div className="rounded-lg border border-border bg-muted/40 p-4">
           <h2 className="text-sm font-semibold mb-2">
@@ -131,7 +137,7 @@ export default function RepairReview({
       )}
 
       {state && 'error' in state && (
-        <p className="text-sm text-destructive">{state.error}</p>
+        <p role="alert" className="text-sm text-destructive">{state.error}</p>
       )}
 
       <form action={action} className="flex flex-col gap-4">

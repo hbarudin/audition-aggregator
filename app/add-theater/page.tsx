@@ -60,12 +60,16 @@ export default function AddTheaterPage() {
         </Link>
       </header>
 
-      {formState && 'success' in formState && formState.success && (
-        <div className="mb-6 rounded-md border border-success-border bg-success-muted px-4 py-3 text-sm text-success">
-          <span className="font-medium">{formState.theaterName}</span> was added successfully.{' '}
-          <Link href="/" className="underline hover:text-success">Go back to the home page</Link>
-        </div>
-      )}
+      {/* Always mounted: a live region only announces changes to content it
+          already holds, so one rendered alongside its message can be missed. */}
+      <div role="status">
+        {formState && 'success' in formState && formState.success && (
+          <div className="mb-6 rounded-md border border-success-border bg-success-muted px-4 py-3 text-sm text-success">
+            <span className="font-medium">{formState.theaterName}</span> was added successfully.{' '}
+            <Link href="/" className="underline hover:text-success">Go back to the home page</Link>
+          </div>
+        )}
+      </div>
 
       <form key={formKey} action={action} className="flex flex-col gap-5">
         <div>
@@ -126,9 +130,17 @@ export default function AddTheaterPage() {
           <textarea id="notes" name="notes" rows={3} className={inputClass} placeholder="e.g. Cloudflare protected, check back manually" />
         </div>
 
-        {checking && (
-          <p className="text-sm text-muted-foreground">Checking for duplicates…</p>
-        )}
+        {/* The duplicate list itself is too long to read out as an
+            announcement, so this says it arrived and how many there are. */}
+        <p role="status" className={checking ? 'text-sm text-muted-foreground' : 'sr-only'}>
+          {checking
+            ? 'Checking for duplicates…'
+            : duplicates.length === 1
+              ? '1 similar theater already exists. Review it before saving.'
+              : duplicates.length > 1
+                ? `${duplicates.length} similar theaters already exist. Review them before saving.`
+                : ''}
+        </p>
 
         {!checking && duplicates.length > 0 && (
           <div className="rounded-md border border-warning-border bg-warning-muted p-4">
@@ -158,7 +170,7 @@ export default function AddTheaterPage() {
         )}
 
         {'error' in (formState ?? {}) && (
-          <p className="text-sm text-destructive">{(formState as { error: string }).error}</p>
+          <p role="alert" className="text-sm text-destructive">{(formState as { error: string }).error}</p>
         )}
 
         <button

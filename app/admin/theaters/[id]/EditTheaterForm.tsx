@@ -108,19 +108,21 @@ export default function EditTheaterForm({ theater }: { theater: Theater }) {
       </label>
 
       {state && 'error' in state && (
-        <p className="text-sm text-destructive">{state.error}</p>
-      )}
-      {state && 'success' in state && (
-        <p className="text-sm text-success">Saved.</p>
+        <p role="alert" className="text-sm text-destructive">{state.error}</p>
       )}
 
-      <button
-        type="submit"
-        disabled={pending}
-        className="self-start rounded-md bg-primary text-primary-foreground text-sm font-medium px-4 py-2 hover:bg-primary/85 transition-colors disabled:opacity-40"
-      >
-        {pending ? 'Saving…' : 'Save changes'}
-      </button>
+      <div className="flex items-center gap-3">
+        <button
+          type="submit"
+          disabled={pending}
+          className="self-start rounded-md bg-primary text-primary-foreground text-sm font-medium px-4 py-2 hover:bg-primary/85 transition-colors disabled:opacity-40"
+        >
+          {pending ? 'Saving…' : 'Save changes'}
+        </button>
+        <p role="status" className="text-sm text-success">
+          {state && 'success' in state ? 'Saved.' : ''}
+        </p>
+      </div>
     </form>
   );
 }
