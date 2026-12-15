@@ -1,3 +1,5 @@
+import type { Audition } from '@/lib/types';
+
 // The table's filters live in the URL so a filtered view can be bookmarked,
 // shared, and survives a reload. Sort and direction are read by the server
 // page; everything here is read once on load and then only written, by the
@@ -22,12 +24,50 @@ export const US_STATES = [
 export const RADII = [10, 25, 50, 75, 100, 150, 200, 300];
 export const DEFAULT_RADIUS = 50;
 
+// The yes/no facts a listing can be narrowed to. Each one has three answers --
+// yes, no, and "the posting doesn't say" -- and the third is common: about
+// half of upcoming listings never mention pay, and four in five never mention
+// housing. So a flag filter shows confirmed yeses, and the ones that don't say
+// are hidden but counted, one click from coming back (`includeUnstated`).
+export const FLAGS = [
+  { key: 'paid', param: 'paid', label: 'Paid', unstated: 'whether they pay' },
+  { key: 'nonUnion', param: 'nonunion', label: 'Non-union OK', unstated: 'whether non-union actors can audition' },
+  { key: 'housing', param: 'housing', label: 'Housing offered', unstated: 'whether housing is offered' },
+] as const;
+
+export type FlagKey = (typeof FLAGS)[number]['key'];
+
+/** What the posting said: true, false, or null for not stated. */
+export function flagValue(audition: Audition, key: FlagKey): boolean | null {
+  if (key === 'paid') return audition.is_paid;
+  if (key === 'nonUnion') return audition.non_union_ok;
+  return audition.housing === 'yes' ? true : audition.housing === 'no' ? false : null;
+}
+
+/**
+ * How a listing fares against the flags that are on: 'yes' if every one is
+ * confirmed, 'no' if any is confirmed against, otherwise 'unstated'. A
+ * confirmed no outranks a blank -- an unpaid listing that says nothing about
+ * housing is out, not merely undecided.
+ */
+export function flagMatch(audition: Audition, on: FlagKey[]): 'yes' | 'no' | 'unstated' {
+  let unstated = false;
+  for (const key of on) {
+    const value = flagValue(audition, key);
+    if (value === false) return 'no';
+    if (value === null) unstated = true;
+  }
+  return unstated ? 'unstated' : 'yes';
+}
+
 export interface Filters {
   query: string;
   state: string;
   fromDate: string;
   near: string;
   radius: number;
+  flags: FlagKey[];
+  includeUnstated: boolean;
 }
 
 export type RawSearchParams = Record<string, string | string[] | undefined>;
@@ -46,6 +86,8 @@ export function parseFilters(params: RawSearchParams): Filters {
     fromDate: /^\d{4}-\d{2}-\d{2}$/.test(fromDate) ? fromDate : '',
     near: first(params.near),
     radius: RADII.includes(radius) ? radius : DEFAULT_RADIUS,
+    flags: FLAGS.filter((f) => first(params[f.param]) === 'yes').map((f) => f.key),
+    includeUnstated: first(params.unstated) === 'show',
   };
 }
 
@@ -63,5 +105,8 @@ export function applyFilters(params: URLSearchParams, filters: Filters): URLSear
   set('near', filters.near.trim());
   // A radius with no location has nothing to measure from, so it is noise.
   set('radius', filters.near.trim() && filters.radius !== DEFAULT_RADIUS ? String(filters.radius) : '');
+  for (const flag of FLAGS) set(flag.param, filters.flags.includes(flag.key) ? 'yes' : '');
+  // Same reasoning: with no flag on, nothing is unstated.
+  set('unstated', filters.flags.length > 0 && filters.includeUnstated ? 'show' : '');
   return params;
 }

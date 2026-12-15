@@ -7,7 +7,15 @@ import { distanceMiles } from '@/lib/geo/distance';
 import { resolveLocation, LocationLookup } from '@/app/actions/geocode';
 import { Button } from '@/components/ui/button';
 import { track } from '@/lib/analytics';
-import { Filters, RADII, US_STATES, applyFilters } from '@/lib/filterParams';
+import {
+  FLAGS,
+  FlagKey,
+  Filters,
+  RADII,
+  US_STATES,
+  applyFilters,
+  flagMatch,
+} from '@/lib/filterParams';
 
 function matches(audition: Audition, query: string): boolean {
   const needle = query.toLowerCase();
@@ -44,6 +52,8 @@ export default function SearchableAuditionTable({
   const [debouncedQuery, setDebouncedQuery] = useState(initialFilters.query);
   const [fromDate, setFromDate] = useState(initialFilters.fromDate);
   const [selectedState, setSelectedState] = useState(initialFilters.state);
+  const [flags, setFlags] = useState<FlagKey[]>(initialFilters.flags);
+  const [includeUnstated, setIncludeUnstated] = useState(initialFilters.includeUnstated);
 
   const [locationInput, setLocationInput] = useState(initialFilters.near);
   const [radius, setRadius] = useState(initialFilters.radius);
@@ -74,6 +84,8 @@ export default function SearchableAuditionTable({
     fromDate,
     near: location,
     radius,
+    flags,
+    includeUnstated,
   };
   const filterParams = applyFilters(new URLSearchParams(), filters).toString();
 
@@ -162,17 +174,49 @@ export default function SearchableAuditionTable({
     return true;
   };
 
-  const withoutRadius = auditions.filter(matchesFilters);
+  const withinRadius = (a: Audition) => {
+    if (!distances) return true;
+    const miles = distances.get(a.id);
+    return miles !== undefined && miles <= radius;
+  };
+
+  const flagStatus = (a: Audition) => (flags.length ? flagMatch(a, flags) : 'yes');
+
+  const matched = auditions.filter(matchesFilters);
+  const withoutRadius = matched.filter((a) => {
+    const status = flagStatus(a);
+    return status === 'yes' || (status === 'unstated' && includeUnstated);
+  });
 
   // Theaters we could not place are dropped while a radius is on -- there is no
   // honest way to say whether they are within it -- but they are counted, so
   // the reader knows the list is not the whole story.
-  const filtered = distances
-    ? withoutRadius.filter((a) => {
-        const miles = distances.get(a.id);
-        return miles !== undefined && miles <= radius;
-      })
-    : withoutRadius;
+  const filtered = distances ? withoutRadius.filter(withinRadius) : withoutRadius;
+
+  // Listings that pass everything else but whose postings are silent on a flag
+  // that is on. Counted whether or not they are showing, so the note can offer
+  // to hide them again as easily as it offered to show them.
+  const unstatedCount = flags.length
+    ? matched.filter((a) => flagStatus(a) === 'unstated' && withinRadius(a)).length
+    : 0;
+  const unstatedTopics = FLAGS.filter((f) => flags.includes(f.key))
+    .map((f) => f.unstated)
+    .join(' or ');
+
+  const toggleFlag = (key: FlagKey) =>
+    setFlags((previous) =>
+      previous.includes(key)
+        ? previous.filter((k) => k !== key)
+        // Kept in FLAGS order, so the URL and the note read the same however
+        // the reader clicked them on.
+        : FLAGS.map((f) => f.key).filter((k) => k === key || previous.includes(k))
+    );
+
+  // The URL drops `unstated` once no flag is on, so the state has to as well --
+  // otherwise the next flag turned on would include the blanks, and a reload of
+  // that same URL would not. Set during render, React's pattern for state that
+  // follows other state, so no frame ever shows the two disagreeing.
+  if (flags.length === 0 && includeUnstated) setIncludeUnstated(false);
 
   const unplaceable = distances
     ? withoutRadius.filter((a) => !distances.has(a.id)).length
@@ -205,17 +249,19 @@ export default function SearchableAuditionTable({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [origin]);
 
-  const filtersActive = Boolean(debouncedQuery || selectedState || fromDate || origin);
+  const flagList = flags.join(',');
+  const filtersActive = Boolean(debouncedQuery || selectedState || fromDate || origin || flagList);
   useEffect(() => {
     if (filtersActive && resultCount === 0) {
       track('no_results', {
         search_term: debouncedQuery || undefined,
         state: selectedState || undefined,
         radius: origin ? radius : undefined,
+        flags: flagList || undefined,
       });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [filtersActive && resultCount === 0, debouncedQuery, selectedState, fromDate, origin, radius]);
+  }, [filtersActive && resultCount === 0, debouncedQuery, selectedState, fromDate, origin, radius, flagList, includeUnstated]);
 
   return (
     <div>
@@ -263,6 +309,31 @@ export default function SearchableAuditionTable({
             </button>
           )}
         </div>
+      </div>
+
+      <div role="group" aria-labelledby="only-show" className="flex flex-wrap items-center gap-1.5 mb-4">
+        <span id="only-show" className="mr-1.5 text-sm text-muted-foreground/80">
+          Only show
+        </span>
+        {FLAGS.map((flag) => {
+          const on = flags.includes(flag.key);
+          return (
+            <button
+              key={flag.key}
+              type="button"
+              aria-pressed={on}
+              onClick={() => toggleFlag(flag.key)}
+              className={`inline-flex items-center gap-1 rounded-full border px-3 py-1.5 text-sm transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+                on
+                  ? 'border-ring bg-muted text-foreground font-medium'
+                  : 'border-border text-muted-foreground hover:text-foreground'
+              }`}
+            >
+              {on && <span aria-hidden className="text-success">✓</span>}
+              {flag.label}
+            </button>
+          );
+        })}
       </div>
 
       <div className="mb-4">
@@ -342,13 +413,30 @@ export default function SearchableAuditionTable({
       )}
       </div>
 
+      {/* Above the empty state as well as the table: when every match is a
+          listing that doesn't say, this note is the way out. */}
+      {unstatedCount > 0 && (
+        <p className="mb-2 text-xs text-muted-foreground/80">
+          {includeUnstated
+            ? `Including ${unstatedCount === 1 ? '1 audition whose posting doesn\'t' : `${unstatedCount} auditions whose postings don't`} say ${unstatedTopics}. `
+            : `${unstatedCount === 1 ? '1 audition is hidden: its posting doesn\'t' : `${unstatedCount} auditions are hidden: their postings don't`} say ${unstatedTopics}. `}
+          <button
+            type="button"
+            onClick={() => setIncludeUnstated(!includeUnstated)}
+            className="text-link hover:underline"
+          >
+            {includeUnstated ? 'Hide them' : 'Show them'}
+          </button>
+        </p>
+      )}
+
       {ordered.length === 0 ? (
         <div className="mt-16 text-center text-muted-foreground/80">
           <p className="text-lg font-medium">No auditions match your filters</p>
           <p className="text-sm mt-2">
             {origin
               ? `Nothing within ${radius} miles of ${origin.label}. Try a wider radius.`
-              : 'Try adjusting your search, state, or date.'}
+              : 'Try adjusting your search, state, date, or filters.'}
           </p>
         </div>
       ) : (

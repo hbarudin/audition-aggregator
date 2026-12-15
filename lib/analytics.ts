@@ -14,7 +14,8 @@ type Events = {
   // GA's recommended event name, so it lands in the built-in search reports.
   search: { search_term: string; results: number };
   // Filters that left nothing on screen: the demand the listings don't meet.
-  no_results: { search_term?: string; state?: string; radius?: number };
+  // `flags` is the yes/no filters that were on, comma-separated (paid,housing).
+  no_results: { search_term?: string; state?: string; radius?: number; flags?: string };
   // Deliberately carries no place. A ZIP is too close to an address to send,
   // and GA already reports visitors' approximate location on its own.
   location_set: { radius: number };
