@@ -41,7 +41,7 @@ Return ONLY a JSON array of the same length with values: true (non-union actors 
 async function main() {
   const { data: auditions, error } = await supabase
     .from('auditions')
-    .select('id, raw_text, audition_dates, show_name')
+    .select('id, audition_dates, show_name')
     .is('non_union_ok', null);
 
   if (error) {
@@ -61,7 +61,7 @@ async function main() {
     console.log(`Batch ${batchNum}/${totalBatches}...`);
 
     const texts = batch.map((a) =>
-      a.raw_text ?? [a.show_name, a.audition_dates].filter(Boolean).join(' — ') ?? ''
+      [a.show_name, a.audition_dates].filter(Boolean).join(' — ')
     );
 
     const results = await classifyNonUnion(texts);

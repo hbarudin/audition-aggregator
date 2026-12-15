@@ -41,7 +41,6 @@ create table auditions (
   housing          text not null default 'unknown' check (housing in ('yes', 'no', 'unknown')),
   source_url       text,
   scraped_at       timestamptz,
-  raw_text         text,
 
   -- Written by the scraper but not read by the app: it is a snapshot of what
   -- the parser believed at scrape time and nothing recomputes it as dates

@@ -27,7 +27,6 @@ export interface Audition {
   housing: 'yes' | 'no' | 'unknown';
   source_url: string | null;
   scraped_at: string | null;
-  raw_text: string | null;
   is_expired: boolean;
   created_at: string;
 }
