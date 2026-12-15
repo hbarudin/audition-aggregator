@@ -37,6 +37,7 @@ export default function FeedbackWidget() {
             <form action={action} className="flex flex-col gap-3">
               <textarea
                 name="message"
+                aria-label="Feedback message"
                 rows={4}
                 required
                 placeholder="e.g. Atlantic Theater Company only holds union auditions"

@@ -50,6 +50,7 @@ export default function SearchableTheaterList({ theaters }: Props) {
     <div>
       <input
         type="search"
+        aria-label="Search theaters or cities"
         placeholder="Search theaters or cities…"
         value={query}
         onChange={(e) => setQuery(e.target.value)}

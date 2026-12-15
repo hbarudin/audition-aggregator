@@ -271,12 +271,14 @@ export default function SearchableAuditionTable({
       <div className="flex flex-wrap items-center gap-3 mb-4">
         <input
           type="search"
+          aria-label="Search theaters or shows"
           placeholder="Search theaters or shows…"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           className="w-full sm:w-auto sm:flex-1 rounded-md border border-input px-3 py-1.5 text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:border-transparent"
         />
         <select
+          aria-label="State"
           value={selectedState}
           onChange={(e) => setSelectedState(e.target.value)}
           className="w-full sm:w-auto rounded-md border border-input px-3 py-1.5 text-sm text-foreground/75 focus:outline-none focus:ring-2 focus:ring-ring focus:border-transparent"
@@ -338,14 +340,14 @@ export default function SearchableAuditionTable({
 
       <div className="mb-4">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-          <label htmlFor="near" className="text-sm text-muted-foreground whitespace-nowrap">
+          <label htmlFor="radius" className="text-sm text-muted-foreground whitespace-nowrap">
             Within
           </label>
           <select
+            id="radius"
             value={radius}
             onChange={(e) => setRadius(Number(e.target.value))}
             className="rounded-md border border-input px-3 py-1.5 text-sm text-foreground/75 focus:outline-none focus:ring-2 focus:ring-ring focus:border-transparent"
-            aria-label="Radius in miles"
           >
             {RADII.map((miles) => (
               <option key={miles} value={miles}>{miles} miles</option>
@@ -355,6 +357,7 @@ export default function SearchableAuditionTable({
           <input
             id="near"
             type="text"
+            aria-label="Location: ZIP, or town and state"
             placeholder="ZIP, or town and state (Princeton, NJ)"
             value={locationInput}
             onChange={(e) => setLocationInput(e.target.value)}
