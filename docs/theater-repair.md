@@ -22,9 +22,13 @@ gh issue list --label scraper-issue --state open --limit 200 \
   --json title --jq '.[].title | split(":")[0]' | sort | uniq -c
 ```
 
-Only the `Broken page` class is automated today. The `Missing audition URL`
-class is still manual: find the theater's site, then add the URL through
-`/admin/theaters/<id>` or hand it to `apply.ts` as a `url:<URL>` decision.
+Both classes have a triage script that writes the same kind of decision sheet,
+so review and apply work identically for either:
+
+- `Broken page` — `npm run repair:triage` (`scripts/repair/triage.ts`)
+- `Missing audition URL` — `npm run repair:missing` (`scripts/repair/triage-missing.ts`),
+  which searches the web per theater. Slower and costlier than the broken-page
+  pass; treat what it finds as a lead, which the script then verifies.
 
 ## The loop
 
@@ -51,6 +55,25 @@ Useful flags:
 - `--theater "Name"` — triage one theater by substring match
 - `--dry` — probe only, skip the LLM parse (fast, free, no audition counts)
 - `--out <path>` — write the sheet somewhere other than `repair/`
+- `--redo` — ignore the history below and triage everything open
+- `--include-deferred` — include theaters you snoozed (broken-page track only)
+
+### What a new batch leaves out
+
+Both scripts skip three kinds of theater, and each rule is dated against the
+issue that is open *now* (`lib/repair/selection.ts`):
+
+- **repaired** — something was applied for it after its current issue opened.
+  A repair from before that does not count: the page broke again and the
+  scraper filed a fresh issue, so it needs triage.
+- **snoozed** — you left it alone within the last 30 days. Leaving a row at
+  `?` when you apply a sheet is a snooze, not a permanent skip.
+- **queued** — it sits undecided in a report newer than any snooze, repair or
+  the issue itself, so a decision is already pending there.
+
+When a snooze lapses the theater comes back on its own. (Until 2026-12-15 it
+did not: membership-only rules made every snooze permanent and hid every
+re-broken theater, which at the time was 24 of 26 open issues.)
 
 ## How discovery works
 
@@ -160,15 +183,21 @@ Re-activated theaters are picked up by the next daily scrape, or run it now:
 npx tsx scraper/index.ts
 ```
 
+## Recovery closes its own issue
+
+If an active theater still has an open `Broken page` issue — typically one
+re-activated by hand through `/admin/theaters/<id>`, which does not touch
+issues — the daily scrape closes that issue itself once the page parses and
+yields at least one listing. A page that reads but lists nothing is left open
+and logged, because it could be the wrong page entirely; that is a triage call.
+The run summary's `Recovered:` line counts these.
+
 ## Still open
 
-- The scraper does not close an issue when a page recovers on its own, so the
-  `close` path above stays manual. Auto-closing on a successful scrape would
-  make the loop self-clearing.
 - A live listing whose only date is a submission deadline ("due by November
   22nd") parses with no `audition_date_start`, so it counts as undated rather
   than current and lands in `CANDIDATE_WEAK`. Related: the undated-handling
   backlog items (#155, #156).
-- `Missing audition URL` discovery (98 theaters) has no tooling. It needs a
-  search step; there is no `website` column to work from, and only 5 of the 98
-  have anything in `notes`.
+- Many sites with no audition page announce auditions elsewhere — Facebook,
+  Playbill, BroadwayWorld, Equity, mailing lists. Neither triage script can see
+  those, so such theaters cycle through snoozes. See #169.

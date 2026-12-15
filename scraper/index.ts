@@ -74,7 +74,7 @@ async function resolveOwedBatches(): Promise<void> {
     if (await hasEnded(batch.id)) {
       const summary = await collectBatch(supabase, batch.id);
       console.log(
-        `  → Collected: ${summary.auditions} audition(s) across ${summary.theatersWritten} theater(s), ${summary.failed} failed, ${summary.skipped} skipped, ${summary.unreadable} unreadable\n`
+        `  → Collected: ${summary.auditions} audition(s) across ${summary.theatersWritten} theater(s), ${summary.failed} failed, ${summary.skipped} skipped, ${summary.unreadable} unreadable, ${summary.issuesClosed} issue(s) closed\n`
       );
     } else {
       console.log(`  → Still processing; cancelling in favour of this run's fresher pages`);
@@ -221,6 +221,7 @@ async function main() {
   console.log(`Failed:      ${summary.failed}`);
   console.log(`Skipped:     ${summary.skipped}`);
   console.log(`Unreadable:  ${summary.unreadable} (listings kept)`);
+  console.log(`Recovered:   ${summary.issuesClosed} broken-page issue(s) closed`);
   console.log(
     `Tokens:      ${summary.inputTokens.toLocaleString('en-US')} in / ` +
       `${summary.outputTokens.toLocaleString('en-US')} out`

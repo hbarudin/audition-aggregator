@@ -2,6 +2,7 @@ import Anthropic from '@anthropic-ai/sdk';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { Theater } from '../lib/types';
 import { describeUsage, extractAuditions, getParseClient } from './parse';
+import { closeIssue, commentOnIssue, fetchOpenScraperIssues } from './github';
 
 /**
  * The daily scrape's parse step runs through the Message Batches API, which
@@ -38,6 +39,8 @@ export interface CollectSummary {
   skipped: number;
   /** Responses that came back but could not be read; their listings were kept. */
   unreadable: number;
+  /** "Broken page" issues closed because the theater's page read cleanly again. */
+  issuesClosed: number;
   inputTokens: number;
   outputTokens: number;
 }
@@ -141,12 +144,23 @@ export async function collectBatch(
     ((theaterRows ?? []) as Theater[]).map((t) => [t.id, t])
   );
 
+  // An active theater can still have an open "Broken page" issue: re-activated
+  // by hand (the admin edit page does not touch issues), or recovered on its
+  // own. Closing those here is what makes the tracker self-clearing; without
+  // it they wait for a triage bookkeeping pass to notice.
+  const brokenIssues = new Map<string, number>();
+  for (const issue of await fetchOpenScraperIssues()) {
+    const m = issue.title.match(/^Broken page: (.+)$/);
+    if (m) brokenIssues.set(m[1], issue.number);
+  }
+
   const summary: CollectSummary = {
     auditions: 0,
     theatersWritten: 0,
     failed: 0,
     skipped: 0,
     unreadable: 0,
+    issuesClosed: 0,
     inputTokens: 0,
     outputTokens: 0,
   };
@@ -219,6 +233,8 @@ export async function collectBatch(
 
     if (auditions.length === 0) {
       console.log(`  → ${name}: no current auditions (${usage})`);
+      const issue = brokenIssues.get(theater.name);
+      if (issue) console.log(`  → ${name}: issue #${issue} left open; the page reads but lists nothing, so triage should look`);
       continue;
     }
 
@@ -238,11 +254,29 @@ export async function collectBatch(
 
     console.log(`  → ${name}: ${auditions.length} audition(s) saved (${usage})`);
     summary.auditions += auditions.length;
+
+    // Only a page that yields listings counts as recovered. One that reads but
+    // lists nothing could be the wrong page entirely, which is a triage call.
+    const issue = brokenIssues.get(theater.name);
+    if (issue && await closeRecoveredIssue(issue, theater, auditions.length)) {
+      summary.issuesClosed++;
+    }
   }
 
   await resolveBatch(sb, batchId, 'collected', summary);
 
   return summary;
+}
+
+async function closeRecoveredIssue(number: number, theater: Theater, count: number): Promise<boolean> {
+  const commented = await commentOnIssue(
+    number,
+    `Closed automatically by the daily scrape: the page read cleanly and yielded ${count} listing(s).\n\n**URL:** ${theater.audition_page_url}\n\nReopen if the listings are wrong for this theater.`
+  );
+  if (!commented) return false;
+  const closed = await closeIssue(number, 'completed');
+  if (closed) console.log(`  → ${theater.name}: page recovered; closed issue #${number}`);
+  return closed;
 }
 
 /**
