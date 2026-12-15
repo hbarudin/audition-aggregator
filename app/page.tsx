@@ -41,13 +41,13 @@ export default async function Home({
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 sm:mt-1 sm:shrink-0">
-          <Link href="/add-theater" className="py-1.5 sm:py-0 text-sm text-muted-foreground/80 hover:text-muted-foreground transition-colors">
+          <Link href="/add-theater" className="py-1.5 sm:py-0 text-sm text-muted-foreground hover:text-foreground transition-colors">
             + Add theater
           </Link>
-          <Link href="/theaters" className="py-1.5 sm:py-0 text-sm text-muted-foreground/80 hover:text-muted-foreground transition-colors">
+          <Link href="/theaters" className="py-1.5 sm:py-0 text-sm text-muted-foreground hover:text-foreground transition-colors">
             All theaters
           </Link>
-          <Link href="/past" className="py-1.5 sm:py-0 text-sm text-muted-foreground/80 hover:text-muted-foreground transition-colors">
+          <Link href="/past" className="py-1.5 sm:py-0 text-sm text-muted-foreground hover:text-foreground transition-colors">
             Past auditions →
           </Link>
         </div>
@@ -58,7 +58,7 @@ export default async function Home({
       )}
 
       {!error && (!auditions || auditions.length === 0) && (
-        <div className="mt-16 text-center text-muted-foreground/80">
+        <div className="mt-16 text-center text-muted-foreground">
           <p className="text-lg font-medium">No auditions yet</p>
           <p className="text-sm mt-2">The scraper will populate this list once it runs.</p>
         </div>

@@ -12,7 +12,7 @@ const STATES = [
   'VA','VT','WA','WI','WV','WY',
 ];
 
-const inputClass = 'w-full rounded-md border border-border px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground/80 focus:outline-none focus:ring-2 focus:ring-ring focus:border-transparent';
+const inputClass = 'w-full rounded-md border border-border px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:border-transparent';
 
 export default function AddTheaterPage() {
   const [formState, action, pending] = useActionState(addTheater, null);
@@ -55,7 +55,7 @@ export default function AddTheaterPage() {
           <h1 className="text-2xl font-bold tracking-tight">Add theater</h1>
           <p className="text-muted-foreground text-sm mt-1">Add a new theater to the scraper</p>
         </div>
-        <Link href="/" className="text-sm text-muted-foreground/80 hover:text-muted-foreground transition-colors mt-1">
+        <Link href="/" className="text-sm text-muted-foreground hover:text-foreground transition-colors mt-1">
           ← Back
         </Link>
       </header>
@@ -127,7 +127,7 @@ export default function AddTheaterPage() {
         </div>
 
         {checking && (
-          <p className="text-sm text-muted-foreground/80">Checking for duplicates…</p>
+          <p className="text-sm text-muted-foreground">Checking for duplicates…</p>
         )}
 
         {!checking && duplicates.length > 0 && (

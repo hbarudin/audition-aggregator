@@ -15,7 +15,7 @@ export default async function AdminLoginPage({
   return (
     <main className="max-w-sm mx-auto px-4 py-20">
       <header className="mb-8">
-        <p className="text-xs text-muted-foreground/80 uppercase tracking-wide mb-1">Admin</p>
+        <p className="text-xs text-muted-foreground uppercase tracking-wide mb-1">Admin</p>
         <h1 className="text-2xl font-bold tracking-tight">Sign in</h1>
       </header>
 

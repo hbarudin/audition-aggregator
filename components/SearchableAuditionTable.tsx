@@ -274,7 +274,7 @@ export default function SearchableAuditionTable({
           placeholder="Search theaters or shows…"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          className="w-full sm:w-auto sm:flex-1 rounded-md border border-border px-3 py-1.5 text-sm placeholder:text-muted-foreground/80 focus:outline-none focus:ring-2 focus:ring-ring focus:border-transparent"
+          className="w-full sm:w-auto sm:flex-1 rounded-md border border-border px-3 py-1.5 text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:border-transparent"
         />
         <select
           value={selectedState}
@@ -287,7 +287,7 @@ export default function SearchableAuditionTable({
           ))}
         </select>
         <div className="flex w-full sm:w-auto items-center gap-1.5 sm:shrink-0">
-          <label htmlFor="from-date" className="text-sm text-muted-foreground/80 whitespace-nowrap">
+          <label htmlFor="from-date" className="text-sm text-muted-foreground whitespace-nowrap">
             {/* The full phrasing wants ~160px it does not have on a phone. */}
             <span className="sm:hidden">On or after</span>
             <span className="hidden sm:inline">Audition date on or after</span>
@@ -302,7 +302,7 @@ export default function SearchableAuditionTable({
           {fromDate && (
             <button
               onClick={() => setFromDate('')}
-              className="shrink-0 px-1 text-muted-foreground/80 hover:text-muted-foreground text-lg leading-none"
+              className="shrink-0 px-1 text-muted-foreground hover:text-foreground text-lg leading-none"
               aria-label="Clear date filter"
             >
               ×
@@ -312,7 +312,7 @@ export default function SearchableAuditionTable({
       </div>
 
       <div role="group" aria-labelledby="only-show" className="flex flex-wrap items-center gap-1.5 mb-4">
-        <span id="only-show" className="mr-1.5 text-sm text-muted-foreground/80">
+        <span id="only-show" className="mr-1.5 text-sm text-muted-foreground">
           Only show
         </span>
         {FLAGS.map((flag) => {
@@ -338,7 +338,7 @@ export default function SearchableAuditionTable({
 
       <div className="mb-4">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-          <label htmlFor="near" className="text-sm text-muted-foreground/80 whitespace-nowrap">
+          <label htmlFor="near" className="text-sm text-muted-foreground whitespace-nowrap">
             Within
           </label>
           <select
@@ -351,26 +351,26 @@ export default function SearchableAuditionTable({
               <option key={miles} value={miles}>{miles} miles</option>
             ))}
           </select>
-          <span className="text-sm text-muted-foreground/80">of</span>
+          <span className="text-sm text-muted-foreground">of</span>
           <input
             id="near"
             type="text"
             placeholder="ZIP, or town and state (Princeton, NJ)"
             value={locationInput}
             onChange={(e) => setLocationInput(e.target.value)}
-            className="min-w-0 flex-1 sm:w-72 sm:flex-none rounded-md border border-border px-3 py-1.5 text-sm placeholder:text-muted-foreground/80 focus:outline-none focus:ring-2 focus:ring-ring focus:border-transparent"
+            className="min-w-0 flex-1 sm:w-72 sm:flex-none rounded-md border border-border px-3 py-1.5 text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:border-transparent"
           />
           {locationInput && (
             <button
               onClick={() => setLocationInput('')}
-              className="shrink-0 px-1 text-muted-foreground/80 hover:text-muted-foreground text-lg leading-none"
+              className="shrink-0 px-1 text-muted-foreground hover:text-foreground text-lg leading-none"
               aria-label="Clear location filter"
             >
               ×
             </button>
           )}
           {/* Takes its own line on a phone rather than crushing the input. */}
-          <span className="w-full sm:w-auto text-sm text-muted-foreground/80" aria-live="polite">
+          <span className="w-full sm:w-auto text-sm text-muted-foreground" aria-live="polite">
             {originStatus === 'resolving' && 'Looking up…'}
             {originStatus === 'none' && (
               <span className="text-destructive">
@@ -399,7 +399,7 @@ export default function SearchableAuditionTable({
               onClick={() => setLocationInput(choice.label)}
             >
               {choice.label}
-              <span className="text-muted-foreground/80">
+              <span className="text-muted-foreground">
                 {choice.nearby === 1 ? '1 nearby' : `${choice.nearby} nearby`}
               </span>
             </Button>
@@ -416,7 +416,7 @@ export default function SearchableAuditionTable({
       {/* Above the empty state as well as the table: when every match is a
           listing that doesn't say, this note is the way out. */}
       {unstatedCount > 0 && (
-        <p className="mb-2 text-xs text-muted-foreground/80">
+        <p className="mb-2 text-xs text-muted-foreground">
           {includeUnstated
             ? `Including ${unstatedCount === 1 ? '1 audition whose posting doesn\'t' : `${unstatedCount} auditions whose postings don't`} say ${unstatedTopics}. `
             : `${unstatedCount === 1 ? '1 audition is hidden: its posting doesn\'t' : `${unstatedCount} auditions are hidden: their postings don't`} say ${unstatedTopics}. `}
@@ -431,7 +431,7 @@ export default function SearchableAuditionTable({
       )}
 
       {ordered.length === 0 ? (
-        <div className="mt-16 text-center text-muted-foreground/80">
+        <div className="mt-16 text-center text-muted-foreground">
           <p className="text-lg font-medium">No auditions match your filters</p>
           <p className="text-sm mt-2">
             {origin
@@ -442,7 +442,7 @@ export default function SearchableAuditionTable({
       ) : (
         <>
           {unplaceable > 0 && (
-            <p className="mb-2 text-xs text-muted-foreground/80">
+            <p className="mb-2 text-xs text-muted-foreground">
               {unplaceable === 1
                 ? "1 audition is hidden: we don't have coordinates for its theater. " +
                   'Clear the location to see it.'

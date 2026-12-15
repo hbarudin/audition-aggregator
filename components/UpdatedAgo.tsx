@@ -37,7 +37,7 @@ export default function UpdatedAgo({ iso }: { iso: string }) {
 
   const updated = new Date(iso);
   return (
-    <span className="text-muted-foreground/80">
+    <span className="text-muted-foreground">
       {' · '}Listings updated{' '}
       <time dateTime={iso} title={updated.toLocaleString()}>
         {phrase(updated, nowMinute)}

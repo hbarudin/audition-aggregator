@@ -58,7 +58,7 @@ export default function EditTheaterForm({ theater }: { theater: Theater }) {
       {/* Coordinates are derived from the city on save, never typed here, so
           this reports rather than edits. A theater reading "not geocoded" is
           missing from the radius filter until its city is corrected. */}
-      <p className="-mt-3 text-xs text-muted-foreground/80">
+      <p className="-mt-3 text-xs text-muted-foreground">
         {theater.latitude != null && theater.longitude != null ? (
           <>
             Geocoded to {theater.latitude.toFixed(3)}, {theater.longitude.toFixed(3)} — re-derived

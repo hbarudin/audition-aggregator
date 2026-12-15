@@ -28,7 +28,7 @@ export default function AuditionCard({
           <p className="text-sm text-muted-foreground">
             {theater?.city}, {theater?.state}
             {miles !== undefined && (
-              <span className="text-muted-foreground/80"> · {Math.round(miles)} mi</span>
+              <span className="text-muted-foreground"> · {Math.round(miles)} mi</span>
             )}
           </p>
         </div>
@@ -60,13 +60,13 @@ export default function AuditionCard({
       <div className="mt-2 space-y-0.5 text-sm text-muted-foreground">
         {audition.audition_dates && (
           <p>
-            <span className="text-muted-foreground/80">Auditions: </span>
+            <span className="text-muted-foreground">Auditions: </span>
             {audition.audition_dates}
           </p>
         )}
         {audition.performance_dates && (
           <p>
-            <span className="text-muted-foreground/80">Performances: </span>
+            <span className="text-muted-foreground">Performances: </span>
             {audition.performance_dates}
           </p>
         )}

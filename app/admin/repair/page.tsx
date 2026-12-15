@@ -28,7 +28,7 @@ export default async function RepairPage({
     <main className="max-w-4xl mx-auto px-4 py-10">
       <header className="mb-8 flex items-start justify-between gap-4">
         <div>
-          <p className="text-xs text-muted-foreground/80 uppercase tracking-wide mb-1">Admin</p>
+          <p className="text-xs text-muted-foreground uppercase tracking-wide mb-1">Admin</p>
           <h1 className="text-2xl font-bold tracking-tight">Theater repair</h1>
           <p className="text-sm text-muted-foreground mt-1">
             Review what triage found, then choose what to do with each theater.
@@ -37,7 +37,7 @@ export default async function RepairPage({
         <form action={logout}>
           <button
             type="submit"
-            className="text-sm text-muted-foreground/80 hover:text-muted-foreground transition-colors mt-1"
+            className="text-sm text-muted-foreground hover:text-foreground transition-colors mt-1"
           >
             Sign out
           </button>

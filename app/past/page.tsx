@@ -26,7 +26,7 @@ export default async function PastAuditions({
           <h1 className="text-2xl font-bold tracking-tight">Past Auditions</h1>
           <p className="text-muted-foreground text-sm mt-1">Auditions whose dates have passed</p>
         </div>
-        <Link href="/" className="text-sm text-muted-foreground/80 hover:text-muted-foreground transition-colors mt-1">
+        <Link href="/" className="text-sm text-muted-foreground hover:text-foreground transition-colors mt-1">
           ← Current auditions
         </Link>
       </header>
@@ -36,7 +36,7 @@ export default async function PastAuditions({
       )}
 
       {!error && (!auditions || auditions.length === 0) && (
-        <div className="mt-16 text-center text-muted-foreground/80">
+        <div className="mt-16 text-center text-muted-foreground">
           <p className="text-lg font-medium">No past auditions</p>
         </div>
       )}

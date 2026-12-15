@@ -97,9 +97,9 @@ export default function AuditionTable({
       </div>
 
       <div className="hidden md:block">
-        <p className="mb-2 text-xs text-muted-foreground/80 flex items-center gap-3">
+        <p className="mb-2 text-xs text-muted-foreground flex items-center gap-3">
           <span><span className="text-success font-semibold">✓</span> confirmed yes</span>
-          <span><span className="text-muted-foreground/80">✕</span> confirmed no</span>
+          <span><span className="text-muted-foreground">✕</span> confirmed no</span>
           <span>blank = not listed in posting</span>
         </p>
         <div className="rounded-lg border border-border overflow-hidden">
@@ -166,17 +166,17 @@ export default function AuditionTable({
                         <Highlight text={a.theater?.name ?? ''} query={query} />
                       )}
                     </p>
-                    <p className="text-xs text-muted-foreground/80">{a.theater?.city}, {a.theater?.state}</p>
+                    <p className="text-xs text-muted-foreground">{a.theater?.city}, {a.theater?.state}</p>
                   </TableCell>
                   <TableCell className="px-4 py-3 text-foreground/75 whitespace-normal">
                     <span className="line-clamp-2">
                       {a.show_name
                         ? <Highlight text={a.show_name} query={query} />
-                        : <span className="text-muted-foreground/50">—</span>}
+                        : <span className="text-muted-foreground">—</span>}
                     </span>
                   </TableCell>
                   <TableCell className="px-4 py-3 text-foreground/75 whitespace-normal">
-                    {a.audition_dates ?? <span className="text-muted-foreground/50">—</span>}
+                    {a.audition_dates ?? <span className="text-muted-foreground">—</span>}
                   </TableCell>
                   {showDistance && (
                     <TableCell className="px-4 py-3 text-center tabular-nums text-foreground/75">
@@ -240,7 +240,7 @@ function MobileSort({
 
   return (
     <div className="mb-4 flex flex-wrap items-center gap-1.5">
-      <span className="text-xs text-muted-foreground/80">Sort</span>
+      <span className="text-xs text-muted-foreground">Sort</span>
       {showDistance && (
         <button type="button" onClick={onSortByDistance} className={chip(Boolean(distanceSort))}>
           Distance
@@ -341,18 +341,18 @@ function DistanceHead({
 }
 
 function Distance({ miles }: { miles?: number }) {
-  if (miles === undefined) return <span className="text-muted-foreground/50">—</span>;
+  if (miles === undefined) return <span className="text-muted-foreground">—</span>;
   return <span>{Math.round(miles)} mi</span>;
 }
 
 function Flag({ value }: { value: boolean | null }) {
   if (value === true) return <span className="text-success font-semibold">✓</span>;
-  if (value === false) return <span className="text-muted-foreground/80">✕</span>;
+  if (value === false) return <span className="text-muted-foreground">✕</span>;
   return null;
 }
 
 function HousingFlag({ value }: { value: string }) {
   if (value === 'yes') return <span className="text-success font-semibold">✓</span>;
-  if (value === 'no') return <span className="text-muted-foreground/80">✕</span>;
+  if (value === 'no') return <span className="text-muted-foreground">✕</span>;
   return null;
 }

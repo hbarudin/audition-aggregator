@@ -53,7 +53,7 @@ export default function SearchableTheaterList({ theaters }: Props) {
         placeholder="Search theaters or cities…"
         value={query}
         onChange={(e) => setQuery(e.target.value)}
-        className="w-full rounded-md border border-border px-3 py-1.5 text-sm placeholder:text-muted-foreground/80 focus:outline-none focus:ring-2 focus:ring-ring focus:border-transparent mb-6"
+        className="w-full rounded-md border border-border px-3 py-1.5 text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:border-transparent mb-6"
       />
 
       {!debouncedQuery && (
@@ -64,19 +64,19 @@ export default function SearchableTheaterList({ theaters }: Props) {
               href={`#${state}`}
               className="text-xs font-medium text-muted-foreground hover:text-foreground border border-border rounded px-2 py-1 hover:border-ring transition-colors"
             >
-              {state} <span className="text-muted-foreground/80">({byState[state].length})</span>
+              {state} <span className="text-muted-foreground">({byState[state].length})</span>
             </a>
           ))}
         </div>
       )}
 
       {filtered.length === 0 ? (
-        <p className="mt-16 text-center text-muted-foreground/80">No theaters match &ldquo;{debouncedQuery}&rdquo;</p>
+        <p className="mt-16 text-center text-muted-foreground">No theaters match &ldquo;{debouncedQuery}&rdquo;</p>
       ) : (
         <div className="space-y-10">
           {states.map((state) => (
             <section key={state} id={state}>
-              <h2 className="text-xs font-semibold uppercase tracking-widest text-muted-foreground/80 mb-3 pb-2 border-b border-border/60">
+              <h2 className="text-xs font-semibold uppercase tracking-widest text-muted-foreground mb-3 pb-2 border-b border-border/60">
                 {state}
               </h2>
               <ul className="space-y-2">
@@ -97,11 +97,11 @@ export default function SearchableTheaterList({ theaters }: Props) {
                     ) : (
                       <span className="text-sm font-medium text-foreground">{t.name}</span>
                     )}
-                    <span className="text-xs text-muted-foreground/80">{t.city}</span>
+                    <span className="text-xs text-muted-foreground">{t.city}</span>
                     {isAdmin && (
                       <a
                         href={`/admin/theaters/${t.id}`}
-                        className="text-xs text-muted-foreground/80 hover:text-link transition-colors ml-1"
+                        className="text-xs text-muted-foreground hover:text-link transition-colors ml-1"
                       >
                         edit
                       </a>

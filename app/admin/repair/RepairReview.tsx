@@ -148,7 +148,7 @@ export default function RepairReview({
           <button
             type="button"
             onClick={() => setDecisions({})}
-            className="text-sm text-muted-foreground/80 hover:text-muted-foreground transition-colors"
+            className="text-sm text-muted-foreground hover:text-foreground transition-colors"
           >
             Clear
           </button>

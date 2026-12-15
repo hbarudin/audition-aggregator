@@ -32,7 +32,7 @@ export default async function TheatersPage() {
             {theaters.length} theaters across {stateCount} states
           </p>
         </div>
-        <Link href="/" className="text-sm text-muted-foreground/80 hover:text-muted-foreground transition-colors mt-1">
+        <Link href="/" className="text-sm text-muted-foreground hover:text-foreground transition-colors mt-1">
           ← Back
         </Link>
       </header>
