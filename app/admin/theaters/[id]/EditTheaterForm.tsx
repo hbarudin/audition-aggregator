@@ -21,8 +21,9 @@ export default function EditTheaterForm({ theater }: { theater: Theater }) {
       <input type="hidden" name="is_active" value={String(isActive)} />
 
       <div className="flex flex-col gap-1">
-        <label className="text-sm font-medium text-foreground/75">Name</label>
+        <label htmlFor="name" className="text-sm font-medium text-foreground/75">Name</label>
         <input
+          id="name"
           name="name"
           defaultValue={theater.name}
           required
@@ -32,8 +33,9 @@ export default function EditTheaterForm({ theater }: { theater: Theater }) {
 
       <div className="grid grid-cols-2 gap-4">
         <div className="flex flex-col gap-1">
-          <label className="text-sm font-medium text-foreground/75">City</label>
+          <label htmlFor="city" className="text-sm font-medium text-foreground/75">City</label>
           <input
+            id="city"
             name="city"
             defaultValue={theater.city}
             required
@@ -41,8 +43,9 @@ export default function EditTheaterForm({ theater }: { theater: Theater }) {
           />
         </div>
         <div className="flex flex-col gap-1">
-          <label className="text-sm font-medium text-foreground/75">State</label>
+          <label htmlFor="state" className="text-sm font-medium text-foreground/75">State</label>
           <select
+            id="state"
             name="state"
             defaultValue={theater.state}
             required
@@ -73,8 +76,9 @@ export default function EditTheaterForm({ theater }: { theater: Theater }) {
       </p>
 
       <div className="flex flex-col gap-1">
-        <label className="text-sm font-medium text-foreground/75">Audition page URL</label>
+        <label htmlFor="audition_page_url" className="text-sm font-medium text-foreground/75">Audition page URL</label>
         <input
+          id="audition_page_url"
           name="audition_page_url"
           defaultValue={theater.audition_page_url ?? ''}
           type="url"
@@ -83,8 +87,9 @@ export default function EditTheaterForm({ theater }: { theater: Theater }) {
       </div>
 
       <div className="flex flex-col gap-1">
-        <label className="text-sm font-medium text-foreground/75">Notes</label>
+        <label htmlFor="notes" className="text-sm font-medium text-foreground/75">Notes</label>
         <textarea
+          id="notes"
           name="notes"
           defaultValue={theater.notes}
           rows={3}

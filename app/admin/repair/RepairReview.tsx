@@ -192,6 +192,7 @@ export default function RepairReview({
 
                   <select
                     name={`decision:${f.theaterId}`}
+                    aria-label={`What to do with ${f.theaterName}`}
                     value={decision}
                     onChange={(e) => set(f.theaterId, e.target.value)}
                     className="shrink-0 rounded-md border border-input bg-background px-2 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
@@ -243,6 +244,7 @@ export default function RepairReview({
                 {decision === 'url:custom' && (
                   <input
                     name={`url:${f.theaterId}`}
+                    aria-label={`New audition page URL for ${f.theaterName}`}
                     value={urls[f.theaterId] ?? ''}
                     onChange={(e) => setUrls((u) => ({ ...u, [f.theaterId]: e.target.value }))}
                     placeholder="https://…"
