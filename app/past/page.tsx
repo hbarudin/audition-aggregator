@@ -1,6 +1,6 @@
 import Link from 'next/link';
-import { supabase } from '@/lib/supabase';
 import { Audition } from '@/lib/types';
+import { fetchAuditions, VALID_SORTS } from '@/lib/auditionQuery';
 import { pastFilter } from '@/lib/expiry';
 import SearchableAuditionTable from '@/components/SearchableAuditionTable';
 import { parseFilters, RawSearchParams } from '@/lib/filterParams';
@@ -13,25 +13,11 @@ export default async function PastAuditions({
   searchParams: Promise<RawSearchParams>;
 }) {
   const params = await searchParams;
-  const validSorts = ['audition_dates', 'is_paid', 'show_name', 'theater_name', 'non_union_ok', 'housing'];
   const sortParam = typeof params.sort === 'string' ? params.sort : '';
-  const sort = validSorts.includes(sortParam) ? sortParam : 'audition_dates';
+  const sort = VALID_SORTS.includes(sortParam) ? sortParam : 'audition_dates';
   const direction = params.dir === 'desc' ? 'desc' : ('asc' as const);
 
-  let query = supabase
-    .from('auditions')
-    .select('*, theater:theaters(name, city, state, latitude, longitude)')
-    .or(pastFilter());
-
-  if (sort === 'theater_name') {
-    query = query.order('name', { referencedTable: 'theaters', ascending: direction === 'asc', nullsFirst: false });
-  } else if (sort === 'audition_dates') {
-    query = query.order('audition_date_start', { ascending: direction === 'asc', nullsFirst: false });
-  } else {
-    query = query.order(sort, { ascending: direction === 'asc', nullsFirst: false });
-  }
-
-  const { data: auditions, error } = await query;
+  const { data: auditions, error } = await fetchAuditions(pastFilter(), sort, direction);
 
   return (
     <main className="max-w-6xl mx-auto px-4 py-10">
