@@ -239,14 +239,12 @@ function MobileSort({
     }`;
 
   return (
-    <div className="mb-4 flex flex-wrap items-center gap-1.5">
-      <span className="text-xs text-muted-foreground">Sort</span>
+    <div role="group" aria-label="Sort by" className="mb-4 flex flex-wrap items-center gap-1.5">
+      <span aria-hidden className="text-xs text-muted-foreground">Sort</span>
       {showDistance && (
         <button type="button" onClick={onSortByDistance} className={chip(Boolean(distanceSort))}>
           Distance
-          <span className="text-[10px]">
-            {distanceSort ? (distanceSort === 'asc' ? '↑' : '↓') : '↕'}
-          </span>
+          <SortArrow direction={distanceSort} announce />
         </button>
       )}
       {COLUMNS.map(({ column, short }) => {
@@ -260,9 +258,7 @@ function MobileSort({
             className={chip(isActive)}
           >
             {short}
-            <span className="text-[10px]">
-              {isActive ? (direction === 'asc' ? '↑' : '↓') : '↕'}
-            </span>
+            <SortArrow direction={isActive ? direction : undefined} announce />
           </Link>
         );
       })}
@@ -294,7 +290,7 @@ function SortableHead({
   const href = sortHref(basePath, column, nextDir, filterParams);
 
   return (
-    <TableHead className={`p-0 ${center ? 'text-center' : ''}`}>
+    <TableHead className={`p-0 ${center ? 'text-center' : ''}`} aria-sort={ariaSort(isActive ? direction : undefined)}>
       <Link
         href={href}
         onClick={onClick}
@@ -303,9 +299,7 @@ function SortableHead({
         } ${isActive ? 'text-foreground' : 'text-muted-foreground hover:text-foreground/75'}`}
       >
         {children}
-        <span className="text-[10px]">
-          {isActive ? (direction === 'asc' ? '↑' : '↓') : '↕'}
-        </span>
+        <SortArrow direction={isActive ? direction : undefined} />
       </Link>
     </TableHead>
   );
@@ -323,7 +317,7 @@ function DistanceHead({
   onClick?: () => void;
 }) {
   return (
-    <TableHead className="p-0 text-center">
+    <TableHead className="p-0 text-center" aria-sort={ariaSort(direction)}>
       <button
         type="button"
         onClick={onClick}
@@ -332,9 +326,7 @@ function DistanceHead({
         }`}
       >
         Distance
-        <span className="text-[10px]">
-          {direction ? (direction === 'asc' ? '↑' : '↓') : '↕'}
-        </span>
+        <SortArrow direction={direction} />
       </button>
     </TableHead>
   );
@@ -346,6 +338,31 @@ function NotListed({ label = 'Not listed' }: { label?: string }) {
     <>
       <span aria-hidden className="text-muted-foreground">—</span>
       <span className="sr-only">{label}</span>
+    </>
+  );
+}
+
+function ariaSort(direction?: string) {
+  if (!direction) return undefined;
+  return direction === 'asc' ? 'ascending' : 'descending';
+}
+
+/**
+ * The arrow is decoration: in the table, aria-sort on the header tells a
+ * screen reader the sort. The mobile chips sit outside any table, so they
+ * pass `announce` and say it in words instead.
+ */
+function SortArrow({ direction, announce }: { direction?: string; announce?: boolean }) {
+  return (
+    <>
+      <span aria-hidden className="text-[10px]">
+        {direction ? (direction === 'asc' ? '↑' : '↓') : '↕'}
+      </span>
+      {announce && direction && (
+        <span className="sr-only">
+          , sorted {direction === 'asc' ? 'ascending' : 'descending'}
+        </span>
+      )}
     </>
   );
 }
