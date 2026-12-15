@@ -203,7 +203,7 @@ export default function RepairReview({
                     aria-label={`What to do with ${f.theaterName}`}
                     value={decision}
                     onChange={(e) => set(f.theaterId, e.target.value)}
-                    className="shrink-0 rounded-md border border-input bg-background px-2 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+                    className="shrink-0 rounded-md border border-input bg-background select-chevron px-2 pr-9 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
                   >
                     {choicesFor(f).map((c) => (
                       <option key={c.value} value={c.value}>

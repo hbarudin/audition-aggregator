@@ -106,7 +106,7 @@ export default function AddTheaterPage() {
             <label className="block text-sm font-medium text-foreground/75 mb-1.5" htmlFor="state">
               State <span aria-hidden className="text-destructive">*</span>
             </label>
-            <select id="state" name="state" required className={inputClass}>
+            <select id="state" name="state" required className={`${inputClass} select-chevron pr-9`}>
               <option value="">—</option>
               {STATES.map((s) => <option key={s} value={s}>{s}</option>)}
             </select>

@@ -49,7 +49,7 @@ export default function EditTheaterForm({ theater }: { theater: Theater }) {
             name="state"
             defaultValue={theater.state}
             required
-            className="rounded-md border border-input px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+            className="select-chevron rounded-md border border-input px-3 pr-9 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
           >
             {US_STATES.map((s) => (
               <option key={s} value={s}>{s}</option>

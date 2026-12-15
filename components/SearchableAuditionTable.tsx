@@ -281,7 +281,7 @@ export default function SearchableAuditionTable({
           aria-label="State"
           value={selectedState}
           onChange={(e) => setSelectedState(e.target.value)}
-          className="w-full sm:w-auto rounded-md border border-input px-3 py-1.5 text-sm text-foreground/75 focus:outline-none focus:ring-2 focus:ring-ring focus:border-transparent"
+          className="w-full sm:w-auto select-chevron rounded-md border border-input px-3 pr-9 py-1.5 text-sm text-foreground/75 focus:outline-none focus:ring-2 focus:ring-ring focus:border-transparent"
         >
           <option value="">All states</option>
           {US_STATES.map((s) => (
@@ -348,7 +348,7 @@ export default function SearchableAuditionTable({
             id="radius"
             value={radius}
             onChange={(e) => setRadius(Number(e.target.value))}
-            className="rounded-md border border-input px-3 py-1.5 text-sm text-foreground/75 focus:outline-none focus:ring-2 focus:ring-ring focus:border-transparent"
+            className="select-chevron rounded-md border border-input px-3 pr-9 py-1.5 text-sm text-foreground/75 focus:outline-none focus:ring-2 focus:ring-ring focus:border-transparent"
           >
             {RADII.map((miles) => (
               <option key={miles} value={miles}>{miles} miles</option>
