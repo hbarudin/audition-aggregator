@@ -20,12 +20,14 @@ export default function AuditionCard({
   const theater = audition.theater;
 
   return (
-    <div className="border border-border rounded-lg p-4 bg-card hover:border-ring transition-colors">
+    // An article with a heading, so screen reader users can step from card
+    // to card by heading the way sighted readers scan down the list.
+    <article className="border border-border rounded-lg p-4 bg-card hover:border-ring transition-colors">
       <div className="flex justify-between items-start gap-3">
         <div className="min-w-0">
-          <p className="font-semibold text-foreground">
+          <h2 className="font-semibold text-foreground">
             <Highlight text={theater?.name ?? ''} query={query} />
-          </p>
+          </h2>
           <p className="text-sm text-muted-foreground">
             {theater?.city}, {theater?.state}
             {miles !== undefined && (
@@ -102,7 +104,7 @@ export default function AuditionCard({
           <Badge color="gray">No housing</Badge>
         )}
       </div>
-    </div>
+    </article>
   );
 }
 
