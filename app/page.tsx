@@ -71,6 +71,7 @@ export default async function Home({
           direction={direction}
           initialFilters={parseFilters(params)}
           basePath="/"
+          groupUndated
         />
       )}
     </main>

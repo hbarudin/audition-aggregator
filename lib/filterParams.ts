@@ -68,7 +68,14 @@ export interface Filters {
   radius: number;
   flags: FlagKey[];
   includeUnstated: boolean;
+  /**
+   * Which tab of the upcoming list is open: listings with a parsed audition
+   * date, or the ones without ("rolling submissions", "TBD"). See #155.
+   */
+  view: ListingView;
 }
+
+export type ListingView = 'scheduled' | 'ongoing';
 
 export type RawSearchParams = Record<string, string | string[] | undefined>;
 
@@ -88,6 +95,7 @@ export function parseFilters(params: RawSearchParams): Filters {
     radius: RADII.includes(radius) ? radius : DEFAULT_RADIUS,
     flags: FLAGS.filter((f) => first(params[f.param]) === 'yes').map((f) => f.key),
     includeUnstated: first(params.unstated) === 'show',
+    view: first(params.view) === 'ongoing' ? 'ongoing' : 'scheduled',
   };
 }
 
@@ -108,5 +116,6 @@ export function applyFilters(params: URLSearchParams, filters: Filters): URLSear
   for (const flag of FLAGS) set(flag.param, filters.flags.includes(flag.key) ? 'yes' : '');
   // Same reasoning: with no flag on, nothing is unstated.
   set('unstated', filters.flags.length > 0 && filters.includeUnstated ? 'show' : '');
+  set('view', filters.view === 'ongoing' ? 'ongoing' : '');
   return params;
 }

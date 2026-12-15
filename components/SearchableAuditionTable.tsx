@@ -3,6 +3,7 @@
 import { useState, useEffect, useMemo } from 'react';
 import { Audition } from '@/lib/types';
 import AuditionTable from '@/components/AuditionTable';
+import ListingTabs, { tabId } from '@/components/ListingTabs';
 import { distanceMiles } from '@/lib/geo/distance';
 import { resolveLocation, LocationLookup } from '@/app/actions/geocode';
 import { Button } from '@/components/ui/button';
@@ -37,6 +38,32 @@ interface Props {
   basePath: string;
   /** Read from the URL by the page, so a shared or reloaded link opens filtered. */
   initialFilters: Filters;
+  /**
+   * Split listings with no parsed date into their own "Ongoing / TBD" tab.
+   * Upcoming only: on /past an undated row is one whose season has closed,
+   * which is the opposite of ongoing.
+   */
+  groupUndated?: boolean;
+}
+
+/**
+ * Splits rows into those with a parsed audition date and those without.
+ *
+ * Under a date sort, the dated rows are also re-sorted: the server sorts on
+ * audition_date_start alone, so a row with only a deadline ("by Jul 26") has a
+ * null start and would sink below every dated row. Here it is placed by its
+ * deadline instead. The sort is stable, so ties keep the server's order (and
+ * its id tiebreak). Any other sort is left exactly as it arrived.
+ */
+function splitUndated(rows: Audition[], dateSort: 'asc' | 'desc' | null) {
+  const key = (a: Audition) => a.audition_date_start ?? a.audition_date_end;
+  const dated = rows.filter((a) => key(a));
+  if (dateSort) {
+    const sign = dateSort === 'desc' ? -1 : 1;
+    dated.sort((a, b) => sign * key(a)!.localeCompare(key(b)!));
+  }
+  const undated = rows.filter((a) => !key(a));
+  return { dated, undated };
 }
 
 export default function SearchableAuditionTable({
@@ -45,6 +72,7 @@ export default function SearchableAuditionTable({
   direction,
   basePath,
   initialFilters,
+  groupUndated = false,
 }: Props) {
   const [query, setQuery] = useState(initialFilters.query);
   // Seeded rather than left to the debounce, so a filtered link renders
@@ -54,6 +82,7 @@ export default function SearchableAuditionTable({
   const [selectedState, setSelectedState] = useState(initialFilters.state);
   const [flags, setFlags] = useState<FlagKey[]>(initialFilters.flags);
   const [includeUnstated, setIncludeUnstated] = useState(initialFilters.includeUnstated);
+  const [view, setView] = useState(initialFilters.view);
 
   const [locationInput, setLocationInput] = useState(initialFilters.near);
   const [radius, setRadius] = useState(initialFilters.radius);
@@ -86,6 +115,9 @@ export default function SearchableAuditionTable({
     radius,
     flags,
     includeUnstated,
+    // Without tabs there is no view to remember, so a stray ?view=ongoing on
+    // /past is dropped rather than carried along.
+    view: groupUndated ? view : 'scheduled',
   };
   const filterParams = applyFilters(new URLSearchParams(), filters).toString();
 
@@ -226,6 +258,7 @@ export default function SearchableAuditionTable({
   // sort through the URL, and the distances only exist in the browser. It is
   // an override, though, so it has to stand down when a column header is
   // clicked -- otherwise the URL says "by date" and the rows say otherwise.
+  const byDistance = Boolean(distances && distanceSort);
   const ordered =
     distances && distanceSort
       ? [...filtered].sort((a, b) => {
@@ -233,6 +266,16 @@ export default function SearchableAuditionTable({
           return sign * ((distances.get(a.id) ?? 0) - (distances.get(b.id) ?? 0));
         })
       : filtered;
+
+  // The tab is a filter, so it applies under every sort; split after all the
+  // other filters so each tab's count is what that tab would show.
+  const dateSort = sort === 'audition_dates' && !byDistance ? (direction === 'desc' ? 'desc' : 'asc') : null;
+  const { dated, undated } = groupUndated
+    ? splitUndated(ordered, dateSort)
+    : { dated: ordered, undated: [] as Audition[] };
+  const shown = view === 'ongoing' && groupUndated ? undated : dated;
+  const otherCount = view === 'ongoing' ? dated.length : undated.length;
+  const otherView = view === 'ongoing' ? 'scheduled' : 'ongoing';
 
   // Reported once the inputs settle, not per keystroke: the search term is
   // already debounced, and the lookup only settles once the reader stops
@@ -262,6 +305,70 @@ export default function SearchableAuditionTable({
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [filtersActive && resultCount === 0, debouncedQuery, selectedState, fromDate, origin, radius, flagList, includeUnstated]);
+
+  // The list, or why it is empty. Rendered inside the active tab when the
+  // page has tabs, and on its own when it does not.
+  const results =
+    ordered.length === 0 ? (
+      <div className="mt-16 text-center text-muted-foreground">
+        <p className="text-lg font-medium">No auditions match your filters</p>
+        <p className="text-sm mt-2">
+          {origin
+            ? `Nothing within ${radius} miles of ${origin.label}. Try a wider radius.`
+            : 'Try adjusting your search, state, date, or filters.'}
+        </p>
+      </div>
+    ) : shown.length === 0 ? (
+      // Matches exist, just on the other tab: say so, or a search for a
+      // theater whose only listing is "rolling" looks like it found nothing.
+      <div className="mt-16 text-center text-muted-foreground">
+        <p className="text-lg font-medium">
+          {view === 'ongoing' ? 'No ongoing listings match' : 'No scheduled auditions match'}
+        </p>
+        <p className="text-sm mt-2">
+          {otherCount === 1 ? '1 listing matches' : `${otherCount} listings match`} under{' '}
+          <button
+            type="button"
+            onClick={() => {
+              setView(otherView);
+              // This button vanishes with the switch; without somewhere to
+              // land, keyboard focus would fall back to the top of the page.
+              document.getElementById(tabId(otherView))?.focus();
+            }}
+            className="text-link hover:underline"
+          >
+            {otherView === 'ongoing' ? 'Ongoing / TBD' : 'Scheduled'}
+          </button>
+          .
+        </p>
+      </div>
+    ) : (
+      <>
+        {unplaceable > 0 && (
+          <p className="mb-2 text-xs text-muted-foreground">
+            {unplaceable === 1
+              ? "1 audition is hidden: we don't have coordinates for its theater. " +
+                'Clear the location to see it.'
+              : `${unplaceable} auditions are hidden: we don't have coordinates for ` +
+                'their theaters. Clear the location to see them.'}
+          </p>
+        )}
+        <AuditionTable
+          auditions={shown}
+          sort={sort}
+          direction={direction}
+          basePath={basePath}
+          filterParams={filterParams}
+          query={debouncedQuery}
+          distances={distances ?? undefined}
+          distanceSort={distanceSort ?? undefined}
+          onSortByDistance={() =>
+            setDistanceSort((previous) => (previous === 'asc' ? 'desc' : 'asc'))
+          }
+          onSortByColumn={() => setDistanceSort(null)}
+        />
+      </>
+    );
 
   return (
     <div>
@@ -422,7 +529,7 @@ export default function SearchableAuditionTable({
           screen reader the list changed. Initial content is not announced,
           so this speaks only once a filter moves the count. */}
       <p role="status" className="sr-only">
-        {ordered.length === 1 ? '1 audition' : `${ordered.length} auditions`}
+        {shown.length === 1 ? '1 audition' : `${shown.length} auditions`}
       </p>
 
       {/* Above the empty state as well as the table: when every match is a
@@ -442,41 +549,16 @@ export default function SearchableAuditionTable({
         </p>
       )}
 
-      {ordered.length === 0 ? (
-        <div className="mt-16 text-center text-muted-foreground">
-          <p className="text-lg font-medium">No auditions match your filters</p>
-          <p className="text-sm mt-2">
-            {origin
-              ? `Nothing within ${radius} miles of ${origin.label}. Try a wider radius.`
-              : 'Try adjusting your search, state, date, or filters.'}
-          </p>
-        </div>
+      {groupUndated ? (
+        <ListingTabs
+          view={view}
+          counts={{ scheduled: dated.length, ongoing: undated.length }}
+          onChange={setView}
+        >
+          {results}
+        </ListingTabs>
       ) : (
-        <>
-          {unplaceable > 0 && (
-            <p className="mb-2 text-xs text-muted-foreground">
-              {unplaceable === 1
-                ? "1 audition is hidden: we don't have coordinates for its theater. " +
-                  'Clear the location to see it.'
-                : `${unplaceable} auditions are hidden: we don't have coordinates for ` +
-                  'their theaters. Clear the location to see them.'}
-            </p>
-          )}
-          <AuditionTable
-            auditions={ordered}
-            sort={sort}
-            direction={direction}
-            basePath={basePath}
-            filterParams={filterParams}
-            query={debouncedQuery}
-            distances={distances ?? undefined}
-            distanceSort={distanceSort ?? undefined}
-            onSortByDistance={() =>
-              setDistanceSort((previous) => (previous === 'asc' ? 'desc' : 'asc'))
-            }
-            onSortByColumn={() => setDistanceSort(null)}
-          />
-        </>
+        results
       )}
     </div>
   );
