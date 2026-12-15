@@ -36,7 +36,7 @@ export default function FeedbackWidget() {
   }, [state?.success]);
 
   return (
-    <div className="fixed bottom-4 right-4 z-50 flex flex-col items-end gap-2">
+    <aside aria-label="Feedback" className="fixed bottom-4 right-4 z-50 flex flex-col items-end gap-2">
       {open && (
         <div
           id="feedback-panel"
@@ -101,6 +101,6 @@ export default function FeedbackWidget() {
       >
         Feedback
       </button>
-    </div>
+    </aside>
   );
 }
