@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { Audition } from '@/lib/types';
+import { auditionDateLabel } from '@/lib/auditionDateLabel';
 import AuditionCard from '@/components/AuditionCard';
 import Highlight from '@/components/Highlight';
 import NewTabNote from '@/components/NewTabNote';
@@ -183,7 +184,7 @@ export default function AuditionTable({
                     </span>
                   </TableCell>
                   <TableCell className="px-4 py-3 text-foreground/75 whitespace-normal">
-                    {a.audition_dates ?? <NotListed />}
+                    <AuditionDates audition={a} />
                   </TableCell>
                   {showDistance && (
                     <TableCell className="px-4 py-3 text-center tabular-nums text-foreground/75">
@@ -336,6 +337,26 @@ function DistanceHead({
         <SortArrow direction={direction} />
       </button>
     </TableHead>
+  );
+}
+
+/**
+ * The parsed date leads, because it is what the column sorts on (#150); the
+ * theater's own wording follows, since it carries detail the dates cannot
+ * ("video submission", "callbacks through October").
+ */
+function AuditionDates({ audition }: { audition: Audition }) {
+  const label = auditionDateLabel(audition);
+  if (!label && !audition.audition_dates) return <NotListed />;
+  return (
+    <>
+      {label && <p className="font-medium text-foreground tabular-nums">{label}</p>}
+      {audition.audition_dates && (
+        <p className={label ? 'mt-0.5 text-xs text-muted-foreground line-clamp-3' : ''}>
+          {audition.audition_dates}
+        </p>
+      )}
+    </>
   );
 }
 

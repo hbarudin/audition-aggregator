@@ -1,4 +1,5 @@
 import { Audition } from '@/lib/types';
+import { auditionDateLabel } from '@/lib/auditionDateLabel';
 import Highlight from '@/components/Highlight';
 import { track } from '@/lib/analytics';
 import NewTabNote from '@/components/NewTabNote';
@@ -18,6 +19,7 @@ export default function AuditionCard({
   miles?: number;
 }) {
   const theater = audition.theater;
+  const dateLabel = auditionDateLabel(audition);
 
   return (
     // An article with a heading, so screen reader users can step from card
@@ -70,9 +72,12 @@ export default function AuditionCard({
       )}
 
       <div className="mt-2 space-y-0.5 text-sm text-muted-foreground">
-        {audition.audition_dates && (
+        {(dateLabel || audition.audition_dates) && (
           <p>
             <span className="text-muted-foreground">Auditions: </span>
+            {/* Parsed date first: it is what the Dates sort chip orders by (#150). */}
+            {dateLabel && <span className="font-medium text-foreground tabular-nums">{dateLabel}</span>}
+            {dateLabel && audition.audition_dates && ' · '}
             {audition.audition_dates}
           </p>
         )}
