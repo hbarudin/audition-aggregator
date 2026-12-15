@@ -7,6 +7,7 @@ import { track } from '@/lib/analytics';
 import {
   Table,
   TableBody,
+  TableCaption,
   TableCell,
   TableHead,
   TableHeader,
@@ -105,6 +106,10 @@ export default function AuditionTable({
         </p>
         <div className="rounded-lg border border-border overflow-hidden">
           <Table className="table-fixed w-full">
+            {/* Off-screen: the page heading already says what this is to the eye. */}
+            <TableCaption className="sr-only">
+              Auditions. Select a column heading to sort by it.
+            </TableCaption>
             <colgroup>
               <col className={showDistance ? 'w-[22%]' : 'w-[24%]'} />
               <col className={showDistance ? 'w-[21%]' : 'w-[24%]'} />
