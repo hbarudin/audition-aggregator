@@ -1,7 +1,10 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
 import { Theater } from '@/lib/types';
 import SearchableTheaterList from '@/components/SearchableTheaterList';
+
+export const metadata: Metadata = { title: 'All theaters' };
 
 export const revalidate = 3600;
 

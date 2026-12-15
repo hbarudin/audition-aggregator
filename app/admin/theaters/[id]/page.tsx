@@ -1,9 +1,12 @@
+import type { Metadata } from 'next';
 import { notFound, redirect } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
 import { isAdmin } from '@/lib/admin';
 import { Theater } from '@/lib/types';
 import { logout } from '../../login/actions';
 import EditTheaterForm from './EditTheaterForm';
+
+export const metadata: Metadata = { title: 'Edit theater' };
 
 export default async function EditTheaterPage({
   params,

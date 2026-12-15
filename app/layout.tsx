@@ -15,7 +15,11 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Audition Aggregator",
+  // Each page names itself so tabs, history and screen readers can tell them apart.
+  title: {
+    template: "%s | Audition Aggregator",
+    default: "Audition Aggregator",
+  },
   description: "Non-union theater auditions in one place",
 };
 

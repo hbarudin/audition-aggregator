@@ -1,9 +1,12 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Audition } from '@/lib/types';
 import { fetchAuditions, VALID_SORTS } from '@/lib/auditionQuery';
 import { pastFilter } from '@/lib/expiry';
 import SearchableAuditionTable from '@/components/SearchableAuditionTable';
 import { parseFilters, RawSearchParams } from '@/lib/filterParams';
+
+export const metadata: Metadata = { title: 'Past auditions' };
 
 export const revalidate = 3600;
 

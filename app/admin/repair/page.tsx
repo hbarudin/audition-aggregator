@@ -1,8 +1,11 @@
+import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import { isAdmin } from '@/lib/admin';
 import { listReports, readApplied, readReport } from '@/lib/repair/report';
 import { logout } from '../login/actions';
 import RepairReview from './RepairReview';
+
+export const metadata: Metadata = { title: 'Theater repair' };
 
 // The report is a file on disk that the triage CLI rewrites, so this page must
 // not be cached between runs.

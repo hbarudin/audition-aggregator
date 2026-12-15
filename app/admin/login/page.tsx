@@ -1,6 +1,9 @@
+import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import { isAdmin, safeNextPath } from '@/lib/admin';
 import LoginForm from './LoginForm';
+
+export const metadata: Metadata = { title: 'Admin sign in' };
 
 export default async function AdminLoginPage({
   searchParams,
