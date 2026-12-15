@@ -49,12 +49,13 @@ export default async function RepairPage({
       </header>
 
       {reports.length > 1 && (
-        <nav className="mb-6 flex flex-wrap items-center gap-2 text-xs">
+        <nav aria-label="Triage reports" className="mb-6 flex flex-wrap items-center gap-2 text-xs">
           <span className="text-muted-foreground">Report:</span>
           {reports.map((r) => (
             <a
               key={r}
               href={`/admin/repair?report=${encodeURIComponent(r)}`}
+              aria-current={r === selected ? 'page' : undefined}
               className={`rounded-md border px-2 py-1 transition-colors ${
                 r === selected
                   ? 'border-highlight bg-highlight/10 text-foreground'
