@@ -3,6 +3,7 @@ import { supabase } from '@/lib/supabase';
 import { Audition } from '@/lib/types';
 import { upcomingFilter } from '@/lib/expiry';
 import SearchableAuditionTable from '@/components/SearchableAuditionTable';
+import UpdatedAgo from '@/components/UpdatedAgo';
 
 export const revalidate = 3600;
 
@@ -31,12 +32,14 @@ export default async function Home({
 
   const [{ data: auditions, error }, { data: lastScrape }] = await Promise.all([
     query,
-    supabase.from('auditions').select('scraped_at').order('scraped_at', { ascending: false }).limit(1).single(),
+    supabase
+      .from('auditions')
+      .select('scraped_at')
+      .not('scraped_at', 'is', null)
+      .order('scraped_at', { ascending: false })
+      .limit(1)
+      .maybeSingle(),
   ]);
-
-  const lastUpdated = lastScrape?.scraped_at
-    ? new Date(lastScrape.scraped_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
-    : null;
 
   return (
     <main className="max-w-6xl mx-auto px-4 py-10">
@@ -45,7 +48,7 @@ export default async function Home({
           <h1 className="text-2xl font-bold tracking-tight">Audition Aggregator</h1>
           <p className="text-muted-foreground text-sm mt-1">
             Non-union theater auditions, updated daily
-            {lastUpdated && <span className="text-muted-foreground/80"> · Last scraped {lastUpdated}</span>}
+            {lastScrape?.scraped_at && <UpdatedAgo iso={lastScrape.scraped_at} />}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 sm:mt-1 sm:shrink-0">
