@@ -4,8 +4,9 @@ export const PARSE_MODEL = 'claude-haiku-4-5-20251001';
 
 // A ceiling, not a reservation, so headroom is free. It needs to be generous
 // because the failure is all-or-nothing rather than partial: a response cut
-// mid-object leaves unbalanced JSON, JSON.parse throws, and the catch below
-// discards every listing the page had.
+// mid-object leaves unbalanced JSON, JSON.parse throws, and none of the
+// page's listings can be read. (The daily run then keeps the theater's
+// previous listings rather than wiping them -- see collectBatch.)
 const MAX_TOKENS = 8192;
 
 // Created lazily so the API key is read after dotenv has loaded.
@@ -106,33 +107,73 @@ ${pageText}
  * Pull the validated rows out of a model response. Takes the response rather
  * than a page so the batched path, which only ever sees stored results, can
  * use the identical extraction.
+ *
+ * Returns null when the response could not be read at all -- distinct from an
+ * empty array, which means the model read the page and found no auditions.
+ * The difference matters to the caller: an empty page replaces a theater's
+ * listings, an unreadable answer must leave them alone.
+ *
+ * Every way of failing gets its own log line plus the full raw response, so a
+ * bad parse can be diagnosed from the run's output after the fact. One line
+ * covering every failure ("invalid JSON") is how the input-truncation bug went
+ * unnoticed for months.
  */
 export function extractAuditions(
   content: Anthropic.ContentBlock[],
   stopReason: string | null,
   label: string
-): ParsedAudition[] {
+): ParsedAudition[] | null {
   if (stopReason === 'max_tokens') {
-    console.log(`  → ${label}: response hit the ${MAX_TOKENS}-token ceiling; truncated JSON will drop every listing on this page`);
+    console.log(`  → ${label}: response hit the ${MAX_TOKENS}-token ceiling, so its JSON is cut off and none of this page's listings can be read`);
+  } else if (stopReason && stopReason !== 'end_turn') {
+    console.log(`  → ${label}: response stopped early (stop_reason: ${stopReason})`);
   }
 
-  const raw = content[0]?.type === 'text' ? content[0].text : '';
+  const first = content[0];
+  const raw = first?.type === 'text' ? first.text : '';
 
+  const fail = (why: string): null => {
+    console.log(`  → ${label}: unreadable response, ${why}`);
+    console.log(`    --- raw response (${raw.length} chars) ---`);
+    console.log(raw.replace(/^/gm, '    '));
+    console.log(`    --- end raw response ---`);
+    return null;
+  };
+
+  if (!first) return fail('no content blocks');
+  if (first.type !== 'text') return fail(`first block is "${first.type}", not text`);
+
+  // Extract the JSON object even if there's any surrounding text
+  const match = raw.match(/\{[\s\S]*\}/);
+  if (!match) return fail('no JSON object in it');
+
+  let parsed: unknown;
   try {
-    // Extract the JSON object even if there's any surrounding text
-    const match = raw.match(/\{[\s\S]*\}/);
-    if (!match) return [];
-
-    const parsed = JSON.parse(match[0]);
-    if (!Array.isArray(parsed.auditions)) return [];
-
-    return (parsed.auditions as unknown[])
-      .map(validateAudition)
-      .filter((a): a is ParsedAudition => a !== null);
-  } catch {
-    console.log(`  → ${label}: LLM returned invalid JSON`);
-    return [];
+    parsed = JSON.parse(match[0]);
+  } catch (err) {
+    return fail(`invalid JSON (${(err as Error).message})`);
   }
+
+  const items = (parsed as { auditions?: unknown })?.auditions;
+  if (!Array.isArray(items)) return fail('JSON has no "auditions" array');
+
+  const valid = items
+    .map(validateAudition)
+    .filter((a): a is ParsedAudition => a !== null);
+
+  // Rows the model returned but validation threw out are otherwise invisible:
+  // the page would just look like it had fewer listings than it does.
+  const dropped = items.length - valid.length;
+  if (dropped > 0) {
+    console.log(`  → ${label}: dropped ${dropped} of ${items.length} returned listing(s) with neither a show name nor a date`);
+  }
+
+  return valid;
+}
+
+/** One line's worth of what a parse cost and how it ended. */
+export function describeUsage(usage: Anthropic.Usage, stopReason: string | null): string {
+  return `${usage.input_tokens.toLocaleString('en-US')} in / ${usage.output_tokens.toLocaleString('en-US')} out tokens, ${stopReason ?? 'no stop_reason'}`;
 }
 
 /**
@@ -149,7 +190,11 @@ export async function parseAuditions(
   const response = await getParseClient().messages.create(
     buildParseRequest(pageText, theaterName)
   );
-  return extractAuditions(response.content, response.stop_reason, theaterName);
+  console.log(`  → ${theaterName}: parsed (${describeUsage(response.usage, response.stop_reason)})`);
+  // The repair tools only read listings and never overwrite stored rows, so
+  // "unreadable" can safely collapse to "none found" here; the failure itself
+  // has already been logged.
+  return extractAuditions(response.content, response.stop_reason, theaterName) ?? [];
 }
 
 // Validates and coerces LLM output — never trust raw LLM fields directly.

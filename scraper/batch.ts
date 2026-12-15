@@ -1,7 +1,7 @@
 import Anthropic from '@anthropic-ai/sdk';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { Theater } from '../lib/types';
-import { extractAuditions, getParseClient } from './parse';
+import { describeUsage, extractAuditions, getParseClient } from './parse';
 
 /**
  * The daily scrape's parse step runs through the Message Batches API, which
@@ -36,6 +36,10 @@ export interface CollectSummary {
   theatersWritten: number;
   failed: number;
   skipped: number;
+  /** Responses that came back but could not be read; their listings were kept. */
+  unreadable: number;
+  inputTokens: number;
+  outputTokens: number;
 }
 
 export interface ParseRequest {
@@ -137,7 +141,15 @@ export async function collectBatch(
     ((theaterRows ?? []) as Theater[]).map((t) => [t.id, t])
   );
 
-  const summary: CollectSummary = { auditions: 0, theatersWritten: 0, failed: 0, skipped: 0 };
+  const summary: CollectSummary = {
+    auditions: 0,
+    theatersWritten: 0,
+    failed: 0,
+    skipped: 0,
+    unreadable: 0,
+    inputTokens: 0,
+    outputTokens: 0,
+  };
   const today = new Date().toISOString().split('T')[0];
 
   for await (const result of await client.messages.batches.results(batchId)) {
@@ -168,7 +180,21 @@ export async function collectBatch(
     }
 
     const message = result.result.message;
+    summary.inputTokens += message.usage.input_tokens;
+    summary.outputTokens += message.usage.output_tokens;
+    const usage = describeUsage(message.usage, message.stop_reason);
     const auditions = extractAuditions(message.content, message.stop_reason, name);
+
+    // An answer we cannot read tells us nothing about the page, exactly like
+    // an errored result above, so it gets the same treatment. Before this, it
+    // came back as an empty list and wiped the theater's listings -- most
+    // often on the pages with the most auditions, since those are the ones
+    // whose responses run into the token ceiling.
+    if (auditions === null) {
+      console.log(`  → ${name}: existing listings left untouched (${usage})`);
+      summary.unreadable++;
+      continue;
+    }
 
     // A page listing only past auditions is dormant, not broken. Deactivation
     // is reserved for pages we genuinely cannot read (404, soft-404); old rows
@@ -192,7 +218,7 @@ export async function collectBatch(
     summary.theatersWritten++;
 
     if (auditions.length === 0) {
-      console.log(`  → ${name}: no current auditions`);
+      console.log(`  → ${name}: no current auditions (${usage})`);
       continue;
     }
 
@@ -210,7 +236,7 @@ export async function collectBatch(
       continue;
     }
 
-    console.log(`  → ${name}: ${auditions.length} audition(s) saved`);
+    console.log(`  → ${name}: ${auditions.length} audition(s) saved (${usage})`);
     summary.auditions += auditions.length;
   }
 
