@@ -304,7 +304,8 @@ export default function SearchableAuditionTable({
           {fromDate && (
             <button
               onClick={() => setFromDate('')}
-              className="shrink-0 px-1 text-muted-foreground hover:text-foreground text-lg leading-none"
+              type="button"
+              className="inline-flex size-6 shrink-0 items-center justify-center rounded text-muted-foreground hover:text-foreground text-lg leading-none"
               aria-label="Clear date filter"
             >
               ×
@@ -366,7 +367,8 @@ export default function SearchableAuditionTable({
           {locationInput && (
             <button
               onClick={() => setLocationInput('')}
-              className="shrink-0 px-1 text-muted-foreground hover:text-foreground text-lg leading-none"
+              type="button"
+              className="inline-flex size-6 shrink-0 items-center justify-center rounded text-muted-foreground hover:text-foreground text-lg leading-none"
               aria-label="Clear location filter"
             >
               ×

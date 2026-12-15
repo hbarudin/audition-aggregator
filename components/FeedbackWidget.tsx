@@ -54,7 +54,7 @@ export default function FeedbackWidget() {
             <button
               type="button"
               onClick={close}
-              className="text-muted-foreground hover:text-foreground text-lg leading-none"
+              className="-mr-1 inline-flex size-6 items-center justify-center rounded text-muted-foreground hover:text-foreground text-lg leading-none"
               aria-label="Close"
             >
               ×
