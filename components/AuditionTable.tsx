@@ -98,8 +98,8 @@ export default function AuditionTable({
 
       <div className="hidden md:block">
         <p className="mb-2 text-xs text-muted-foreground flex items-center gap-3">
-          <span><span className="text-success font-semibold">✓</span> confirmed yes</span>
-          <span><span className="text-muted-foreground">✕</span> confirmed no</span>
+          <span><span aria-hidden className="text-success font-semibold">✓</span> confirmed yes</span>
+          <span><span aria-hidden className="text-muted-foreground">✕</span> confirmed no</span>
           <span>blank = not listed in posting</span>
         </p>
         <div className="rounded-lg border border-border overflow-hidden">
@@ -172,11 +172,11 @@ export default function AuditionTable({
                     <span className="line-clamp-2">
                       {a.show_name
                         ? <Highlight text={a.show_name} query={query} />
-                        : <span className="text-muted-foreground">—</span>}
+                        : <NotListed />}
                     </span>
                   </TableCell>
                   <TableCell className="px-4 py-3 text-foreground/75 whitespace-normal">
-                    {a.audition_dates ?? <span className="text-muted-foreground">—</span>}
+                    {a.audition_dates ?? <NotListed />}
                   </TableCell>
                   {showDistance && (
                     <TableCell className="px-4 py-3 text-center tabular-nums text-foreground/75">
@@ -340,19 +340,46 @@ function DistanceHead({
   );
 }
 
+/** A dash for the eye, words for a screen reader, which would read the dash as nothing. */
+function NotListed({ label = 'Not listed' }: { label?: string }) {
+  return (
+    <>
+      <span aria-hidden className="text-muted-foreground">—</span>
+      <span className="sr-only">{label}</span>
+    </>
+  );
+}
+
 function Distance({ miles }: { miles?: number }) {
-  if (miles === undefined) return <span className="text-muted-foreground">—</span>;
+  if (miles === undefined) return <NotListed label="Unknown" />;
   return <span>{Math.round(miles)} mi</span>;
 }
 
+// The glyphs are hidden from screen readers, which would otherwise read
+// "check mark" and "multiplication x"; a blank cell says "not listed" for
+// the same reason the visible legend says what blank means.
+function YesNo({ value }: { value: 'yes' | 'no' | null }) {
+  if (value === 'yes')
+    return (
+      <>
+        <span aria-hidden className="text-success font-semibold">✓</span>
+        <span className="sr-only">Yes</span>
+      </>
+    );
+  if (value === 'no')
+    return (
+      <>
+        <span aria-hidden className="text-muted-foreground">✕</span>
+        <span className="sr-only">No</span>
+      </>
+    );
+  return <span className="sr-only">Not listed</span>;
+}
+
 function Flag({ value }: { value: boolean | null }) {
-  if (value === true) return <span className="text-success font-semibold">✓</span>;
-  if (value === false) return <span className="text-muted-foreground">✕</span>;
-  return null;
+  return <YesNo value={value === true ? 'yes' : value === false ? 'no' : null} />;
 }
 
 function HousingFlag({ value }: { value: string }) {
-  if (value === 'yes') return <span className="text-success font-semibold">✓</span>;
-  if (value === 'no') return <span className="text-muted-foreground">✕</span>;
-  return null;
+  return <YesNo value={value === 'yes' ? 'yes' : value === 'no' ? 'no' : null} />;
 }
