@@ -39,7 +39,9 @@ export function auditionDateLabel(
   const fmt = (d: Date) => (d.getUTCFullYear() === thisYear ? MONTH_DAY : MONTH_DAY_YEAR).format(d);
 
   if (start && end && a.audition_date_start !== a.audition_date_end) {
-    return `${fmt(start)} – ${fmt(end)}`;
+    // Within one year the year is said once, at the end: "Jan 3 – Jan 9, 2027".
+    const sameYear = start.getUTCFullYear() === end.getUTCFullYear();
+    return `${sameYear ? MONTH_DAY.format(start) : fmt(start)} – ${fmt(end)}`;
   }
   if (start) return fmt(start);
   // Only an end date: a deadline. Sorts with the undated rows, since the
