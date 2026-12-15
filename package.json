@@ -10,7 +10,8 @@
     "scrape": "tsx scraper/index.ts",
     "repair:triage": "tsx scripts/repair/triage.ts",
     "repair:apply": "tsx scripts/repair/apply.ts",
-    "repair:missing": "tsx scripts/repair/triage-missing.ts"
+    "repair:missing": "tsx scripts/repair/triage-missing.ts",
+    "check:freshness": "tsx scraper/freshness.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.112.5",
