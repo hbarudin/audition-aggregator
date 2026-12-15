@@ -53,7 +53,7 @@ export default function SearchableTheaterList({ theaters }: Props) {
         placeholder="Search theaters or cities…"
         value={query}
         onChange={(e) => setQuery(e.target.value)}
-        className="w-full rounded-md border border-border px-3 py-1.5 text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:border-transparent mb-6"
+        className="w-full rounded-md border border-input px-3 py-1.5 text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:border-transparent mb-6"
       />
 
       {!debouncedQuery && (

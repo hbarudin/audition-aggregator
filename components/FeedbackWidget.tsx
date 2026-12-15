@@ -40,7 +40,7 @@ export default function FeedbackWidget() {
                 rows={4}
                 required
                 placeholder="e.g. Atlantic Theater Company only holds union auditions"
-                className="w-full rounded-md border border-border px-3 py-2 text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:border-transparent resize-none"
+                className="w-full rounded-md border border-input px-3 py-2 text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:border-transparent resize-none"
               />
               {state?.error && (
                 <p className="text-xs text-destructive">{state.error}</p>

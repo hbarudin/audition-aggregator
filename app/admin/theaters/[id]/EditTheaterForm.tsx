@@ -26,7 +26,7 @@ export default function EditTheaterForm({ theater }: { theater: Theater }) {
           name="name"
           defaultValue={theater.name}
           required
-          className="rounded-md border border-border px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+          className="rounded-md border border-input px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
         />
       </div>
 
@@ -37,7 +37,7 @@ export default function EditTheaterForm({ theater }: { theater: Theater }) {
             name="city"
             defaultValue={theater.city}
             required
-            className="rounded-md border border-border px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+            className="rounded-md border border-input px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
           />
         </div>
         <div className="flex flex-col gap-1">
@@ -46,7 +46,7 @@ export default function EditTheaterForm({ theater }: { theater: Theater }) {
             name="state"
             defaultValue={theater.state}
             required
-            className="rounded-md border border-border px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+            className="rounded-md border border-input px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
           >
             {US_STATES.map((s) => (
               <option key={s} value={s}>{s}</option>
@@ -78,7 +78,7 @@ export default function EditTheaterForm({ theater }: { theater: Theater }) {
           name="audition_page_url"
           defaultValue={theater.audition_page_url ?? ''}
           type="url"
-          className="rounded-md border border-border px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+          className="rounded-md border border-input px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
         />
       </div>
 
@@ -88,7 +88,7 @@ export default function EditTheaterForm({ theater }: { theater: Theater }) {
           name="notes"
           defaultValue={theater.notes}
           rows={3}
-          className="rounded-md border border-border px-3 py-2 text-sm resize-none focus:outline-none focus:ring-2 focus:ring-ring"
+          className="rounded-md border border-input px-3 py-2 text-sm resize-none focus:outline-none focus:ring-2 focus:ring-ring"
         />
       </div>
 

@@ -274,12 +274,12 @@ export default function SearchableAuditionTable({
           placeholder="Search theaters or shows…"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          className="w-full sm:w-auto sm:flex-1 rounded-md border border-border px-3 py-1.5 text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:border-transparent"
+          className="w-full sm:w-auto sm:flex-1 rounded-md border border-input px-3 py-1.5 text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:border-transparent"
         />
         <select
           value={selectedState}
           onChange={(e) => setSelectedState(e.target.value)}
-          className="w-full sm:w-auto rounded-md border border-border px-3 py-1.5 text-sm text-foreground/75 focus:outline-none focus:ring-2 focus:ring-ring focus:border-transparent"
+          className="w-full sm:w-auto rounded-md border border-input px-3 py-1.5 text-sm text-foreground/75 focus:outline-none focus:ring-2 focus:ring-ring focus:border-transparent"
         >
           <option value="">All states</option>
           {US_STATES.map((s) => (
@@ -297,7 +297,7 @@ export default function SearchableAuditionTable({
             type="date"
             value={fromDate}
             onChange={(e) => setFromDate(e.target.value)}
-            className="min-w-0 flex-1 sm:flex-none rounded-md border border-border px-3 py-1.5 text-sm text-foreground/75 focus:outline-none focus:ring-2 focus:ring-ring focus:border-transparent"
+            className="min-w-0 flex-1 sm:flex-none rounded-md border border-input px-3 py-1.5 text-sm text-foreground/75 focus:outline-none focus:ring-2 focus:ring-ring focus:border-transparent"
           />
           {fromDate && (
             <button
@@ -344,7 +344,7 @@ export default function SearchableAuditionTable({
           <select
             value={radius}
             onChange={(e) => setRadius(Number(e.target.value))}
-            className="rounded-md border border-border px-3 py-1.5 text-sm text-foreground/75 focus:outline-none focus:ring-2 focus:ring-ring focus:border-transparent"
+            className="rounded-md border border-input px-3 py-1.5 text-sm text-foreground/75 focus:outline-none focus:ring-2 focus:ring-ring focus:border-transparent"
             aria-label="Radius in miles"
           >
             {RADII.map((miles) => (
@@ -358,7 +358,7 @@ export default function SearchableAuditionTable({
             placeholder="ZIP, or town and state (Princeton, NJ)"
             value={locationInput}
             onChange={(e) => setLocationInput(e.target.value)}
-            className="min-w-0 flex-1 sm:w-72 sm:flex-none rounded-md border border-border px-3 py-1.5 text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:border-transparent"
+            className="min-w-0 flex-1 sm:w-72 sm:flex-none rounded-md border border-input px-3 py-1.5 text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:border-transparent"
           />
           {locationInput && (
             <button

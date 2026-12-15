@@ -21,7 +21,7 @@ export default function LoginForm({ next }: { next: string }) {
           autoComplete="current-password"
           autoFocus
           required
-          className="rounded-md border border-border px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+          className="rounded-md border border-input px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
         />
       </div>
 

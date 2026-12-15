@@ -194,7 +194,7 @@ export default function RepairReview({
                     name={`decision:${f.theaterId}`}
                     value={decision}
                     onChange={(e) => set(f.theaterId, e.target.value)}
-                    className="shrink-0 rounded-md border border-border bg-background px-2 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+                    className="shrink-0 rounded-md border border-input bg-background px-2 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
                   >
                     {choicesFor(f).map((c) => (
                       <option key={c.value} value={c.value}>
@@ -246,7 +246,7 @@ export default function RepairReview({
                     value={urls[f.theaterId] ?? ''}
                     onChange={(e) => setUrls((u) => ({ ...u, [f.theaterId]: e.target.value }))}
                     placeholder="https://…"
-                    className="mt-3 w-full rounded-md border border-border px-3 py-2 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-ring"
+                    className="mt-3 w-full rounded-md border border-input px-3 py-2 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-ring"
                   />
                 )}
 
