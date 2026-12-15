@@ -72,9 +72,14 @@ export default function AddTheaterPage() {
       </div>
 
       <form key={formKey} action={action} className="flex flex-col gap-5">
+        {/* Hidden from screen readers, which already announce each field
+            as required from its `required` attribute. */}
+        <p aria-hidden className="text-xs text-muted-foreground">
+          <span className="text-destructive">*</span> Required
+        </p>
         <div>
           <label className="block text-sm font-medium text-foreground/75 mb-1.5" htmlFor="name">
-            Theater name <span className="text-destructive/70">*</span>
+            Theater name <span aria-hidden className="text-destructive">*</span>
           </label>
           <input
             id="name"
@@ -92,13 +97,13 @@ export default function AddTheaterPage() {
         <div className="flex gap-3">
           <div className="min-w-0 flex-1">
             <label className="block text-sm font-medium text-foreground/75 mb-1.5" htmlFor="city">
-              City <span className="text-destructive/70">*</span>
+              City <span aria-hidden className="text-destructive">*</span>
             </label>
             <input id="city" name="city" type="text" required className={inputClass} placeholder="e.g. Chicago" />
           </div>
           <div className="w-28">
             <label className="block text-sm font-medium text-foreground/75 mb-1.5" htmlFor="state">
-              State <span className="text-destructive/70">*</span>
+              State <span aria-hidden className="text-destructive">*</span>
             </label>
             <select id="state" name="state" required className={inputClass}>
               <option value="">—</option>
