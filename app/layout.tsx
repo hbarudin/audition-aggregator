@@ -35,6 +35,23 @@ export default function RootLayout({
     >
       <body className="min-h-full flex flex-col">
         {children}
+        {/* Twemoji is CC-BY 4.0, which requires credit wherever the graphic is used. */}
+        <footer className="mt-auto px-4 py-6 text-center text-xs text-muted-foreground">
+          Star icon by{" "}
+          <a
+            href="https://github.com/jdecked/twemoji"
+            className="underline hover:text-foreground"
+          >
+            Twemoji
+          </a>
+          , licensed{" "}
+          <a
+            href="https://creativecommons.org/licenses/by/4.0/"
+            className="underline hover:text-foreground"
+          >
+            CC-BY 4.0
+          </a>
+        </footer>
         <FeedbackWidget />
       </body>
       <Analytics />
