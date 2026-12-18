@@ -15,7 +15,7 @@ export const ADMIN_COOKIE_OPTIONS = {
 // The cookie carries an HMAC of a fixed label rather than ADMIN_KEY itself, so
 // a stolen cookie never hands over the key.
 function sessionToken(): string | null {
-  const key = process.env.ADMIN_KEY;
+  const key = process.env.ADMIN_KEY?.trim();
   if (!key) return null;
   return createHmac('sha256', key).update('admin-session-v1').digest('hex');
 }
@@ -31,7 +31,7 @@ function safeEqual(a: string, b: string): boolean {
 
 /** Returns the session token to store, or null if the key is wrong. */
 export function verifyAdminKey(candidate: string): string | null {
-  const key = process.env.ADMIN_KEY;
+  const key = process.env.ADMIN_KEY?.trim();
   if (!key || !candidate) return null;
   return safeEqual(candidate, key) ? sessionToken() : null;
 }
