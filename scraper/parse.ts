@@ -61,12 +61,16 @@ export function formatSources(sources: Source[]): string {
  * derives freshness from the date columns, never from is_expired (see the
  * column comment in supabase/schema.sql) -- but it is why is_expired must stay
  * a snapshot and not become load-bearing.
+ *
+ * `today` is overridable only so scraper/fingerprint.ts can build the request
+ * with a fixed date and hash it: everything except the date then counts, so a
+ * prompt or model change forces a re-parse with no version string to bump.
  */
 export function buildParseRequest(
   pageText: string,
-  theaterName: string
+  theaterName: string,
+  today = new Date().toISOString().split('T')[0]
 ): Anthropic.MessageCreateParamsNonStreaming {
-  const today = new Date().toISOString().split('T')[0];
 
   return {
     model: PARSE_MODEL,

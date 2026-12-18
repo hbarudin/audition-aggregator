@@ -10,6 +10,10 @@ export interface Theater {
   notes: string;
   is_active: boolean;
   created_at: string;
+  // Scraper bookkeeping (#185): fingerprint of the last successfully written
+  // parse, and when. Null until a parse has been written. See scraper/fingerprint.ts.
+  parsed_hash: string | null;
+  parsed_at: string | null;
 }
 
 export interface Audition {

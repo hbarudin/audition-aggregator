@@ -6,6 +6,7 @@ import { Theater } from '../lib/types';
 import { fetchPage, PAGE_NOT_FOUND_RE } from './fetch';
 import { Source, buildParseRequest, formatSources } from './parse';
 import { fetchLinkedPdfs } from './linked-pdfs';
+import { fingerprint, reparseReason } from './fingerprint';
 import {
   ParseRequest,
   cancelBatch,
@@ -87,6 +88,26 @@ interface FetchPhase {
   requests: ParseRequest[];
   fetchFailed: number;
   deactivated: number;
+  /** Unchanged since their last good parse; listings kept and re-stamped. */
+  unchanged: number;
+}
+
+/**
+ * Keep a skipped theater's listings looking current. lib/expiry.ts hides an
+ * undated row once its scraped_at falls 14 days behind the newest scrape, on
+ * the reasoning that the scraper has stopped refreshing it. A skip is a
+ * refresh -- the page was read and says the same thing -- so it has to say so.
+ */
+async function restampListings(theater: Theater): Promise<boolean> {
+  const { error } = await supabase
+    .from('auditions')
+    .update({ scraped_at: new Date().toISOString() })
+    .eq('theater_id', theater.id);
+  if (error) {
+    console.log(`  → Could not re-stamp listings (${error.message}); parsing instead`);
+    return false;
+  }
+  return true;
 }
 
 /**
@@ -98,6 +119,7 @@ async function fetchAll(theaters: Theater[], openIssues: Set<string>): Promise<F
   const requests: ParseRequest[] = [];
   let fetchFailed = 0;
   let deactivated = 0;
+  let unchanged = 0;
 
   for (let i = 0; i < theaters.length; i++) {
     const theater = theaters[i];
@@ -109,7 +131,8 @@ async function fetchAll(theaters: Theater[], openIssues: Set<string>): Promise<F
     // re-activated to retry: the open issue kept it from ever being scraped
     // again, so the issue itself became the thing keeping it broken.
     // Duplicate issues are already prevented inside deactivateTheater.
-    if (openIssues.has(`Broken page: ${theater.name}`)) {
+    const hasBrokenIssue = openIssues.has(`Broken page: ${theater.name}`);
+    if (hasBrokenIssue) {
       console.log(`  → Has an open tracker issue; re-trying it anyway`);
     }
 
@@ -131,12 +154,27 @@ async function fetchAll(theaters: Theater[], openIssues: Set<string>): Promise<F
           ...(html ? await fetchLinkedPdfs(html, url) : []),
         ];
         const text = formatSources(sources);
-        requests.push({
-          theaterId: theater.id,
-          params: buildParseRequest(text, theater.name),
-        });
-        const pdfs = sources.length - 1;
-        console.log(`  → Queued for parsing (${text.length} chars${pdfs ? `, incl. ${pdfs} linked PDF(s)` : ''})`);
+        const hash = fingerprint(text, theater.name, url);
+
+        // Never skip a theater with an open "Broken page" issue: only a parse
+        // that yields listings closes it (collectBatch), and a page that came
+        // back exactly as it was before it broke would otherwise sit unparsed
+        // -- and the issue open -- until the weekly re-parse.
+        const reason = hasBrokenIssue ? 'open tracker issue' : reparseReason(theater, hash);
+        if (reason === null && await restampListings(theater)) {
+          console.log(`  → Unchanged since last parse; listings kept`);
+          unchanged++;
+        } else {
+          requests.push({
+            theaterId: theater.id,
+            hash,
+            params: buildParseRequest(text, theater.name),
+          });
+          const pdfs = sources.length - 1;
+          console.log(
+            `  → Queued for parsing (${text.length} chars${pdfs ? `, incl. ${pdfs} linked PDF(s)` : ''}; ${reason ?? 're-stamp failed'})`
+          );
+        }
       }
     } catch (err) {
       console.log(`  → Unexpected error: ${err}`);
@@ -146,7 +184,7 @@ async function fetchAll(theaters: Theater[], openIssues: Set<string>): Promise<F
     if (i < theaters.length - 1) await sleep(DELAY_MS);
   }
 
-  return { requests, fetchFailed, deactivated };
+  return { requests, fetchFailed, deactivated, unchanged };
 }
 
 async function main() {
@@ -192,10 +230,15 @@ async function main() {
   }
 
   console.log(`Fetching ${theaters.length} theater pages...\n`);
-  const { requests, fetchFailed, deactivated } = await fetchAll(theaters as Theater[], openIssues);
+  const { requests, fetchFailed, deactivated, unchanged } = await fetchAll(theaters as Theater[], openIssues);
+  const unchangedLine = `Unchanged:   ${unchanged} (skipped, not sent to Claude)`;
 
   if (requests.length === 0) {
-    console.log(`\nNo readable pages to parse; nothing to submit.`);
+    console.log(`\nNothing to parse; no batch submitted.`);
+    console.log(`Theaters:    ${theaters.length}`);
+    console.log(unchangedLine);
+    console.log(`Fetch fails: ${fetchFailed}`);
+    console.log(`Deactivated: ${deactivated}`);
     return;
   }
 
@@ -211,6 +254,7 @@ async function main() {
     console.log(`\n--- Batch still processing ---`);
     console.log(`Left pending; tomorrow's run will collect it before submitting.`);
     console.log(`Theaters:    ${theaters.length}`);
+    console.log(unchangedLine);
     console.log(`Queued:      ${requests.length}`);
     console.log(`Fetch fails: ${fetchFailed}`);
     console.log(`Deactivated: ${deactivated}`);
@@ -222,6 +266,7 @@ async function main() {
 
   console.log(`\n--- Done ---`);
   console.log(`Theaters:    ${theaters.length}`);
+  console.log(unchangedLine);
   console.log(`Queued:      ${requests.length}`);
   console.log(`Fetch fails: ${fetchFailed}`);
   console.log(`Deactivated: ${deactivated}`);

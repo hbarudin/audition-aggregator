@@ -3,6 +3,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { Theater } from '../lib/types';
 import { describeUsage, extractAuditions, getParseClient } from './parse';
 import { closeIssue, commentOnIssue, fetchOpenScraperIssues } from './github';
+import { fromCustomId, toCustomId } from './fingerprint';
 
 /**
  * The daily scrape's parse step runs through the Message Batches API, which
@@ -47,6 +48,8 @@ export interface CollectSummary {
 
 export interface ParseRequest {
   theaterId: string;
+  /** Fingerprint of what is being parsed; recorded only once the result is written. */
+  hash: string;
   params: Anthropic.MessageCreateParamsNonStreaming;
 }
 
@@ -56,9 +59,10 @@ export async function submitBatch(
   requests: ParseRequest[]
 ): Promise<string> {
   const batch = await getParseClient().messages.batches.create({
-    // custom_id is the theater's uuid, so results need no separate mapping --
-    // which matters because results come back in arbitrary order.
-    requests: requests.map((r) => ({ custom_id: r.theaterId, params: r.params })),
+    // custom_id carries the theater's uuid and the content fingerprint, so
+    // results need no separate mapping -- which matters because results come
+    // back in arbitrary order, possibly to a different run.
+    requests: requests.map((r) => ({ custom_id: toCustomId(r.theaterId, r.hash), params: r.params })),
   });
 
   // Recorded before the first poll, not after: a crash between submit and
@@ -167,8 +171,9 @@ export async function collectBatch(
   const today = new Date().toISOString().split('T')[0];
 
   for await (const result of await client.messages.batches.results(batchId)) {
-    const theater = theaters.get(result.custom_id);
-    const name = theater?.name ?? result.custom_id;
+    const { theaterId, hash } = fromCustomId(result.custom_id);
+    const theater = theaters.get(theaterId);
+    const name = theater?.name ?? theaterId;
 
     if (result.result.type !== 'succeeded') {
       // invalid_request needs a code fix; anything else is safe to retry on
@@ -183,7 +188,7 @@ export async function collectBatch(
     }
 
     if (!theater) {
-      console.log(`  → ${result.custom_id}: theater no longer exists; discarding result`);
+      console.log(`  → ${theaterId}: theater no longer exists; discarding result`);
       summary.skipped++;
       continue;
     }
@@ -235,6 +240,7 @@ export async function collectBatch(
       console.log(`  → ${name}: no current auditions (${usage})`);
       const issue = brokenIssues.get(theater.name);
       if (issue) console.log(`  → ${name}: issue #${issue} left open; the page reads but lists nothing, so triage should look`);
+      await recordParsed(sb, theater, hash);
       continue;
     }
 
@@ -254,6 +260,7 @@ export async function collectBatch(
 
     console.log(`  → ${name}: ${auditions.length} audition(s) saved (${usage})`);
     summary.auditions += auditions.length;
+    await recordParsed(sb, theater, hash);
 
     // Only a page that yields listings counts as recovered. One that reads but
     // lists nothing could be the wrong page entirely, which is a triage call.
@@ -266,6 +273,26 @@ export async function collectBatch(
   await resolveBatch(sb, batchId, 'collected', summary);
 
   return summary;
+}
+
+/**
+ * Remember what was just written, so the next run can skip this theater if
+ * its page is unchanged (#185). Called only after the listings are safely
+ * written: every path that leaves them untouched or half-written (errored,
+ * unreadable, failed delete or insert) skips this, so the theater is parsed
+ * again next run rather than skipped on the strength of a write that failed.
+ *
+ * A failure here is harmless -- the theater is simply re-parsed tomorrow --
+ * but it is logged, because a missing grant or column would otherwise turn
+ * the whole optimisation off without a word.
+ */
+async function recordParsed(sb: SupabaseClient, theater: Theater, hash: string | null): Promise<void> {
+  if (!hash) return; // submitted before #185; nothing to record
+  const { error } = await sb
+    .from('theaters')
+    .update({ parsed_hash: hash, parsed_at: new Date().toISOString() })
+    .eq('id', theater.id);
+  if (error) console.log(`  → ${theater.name}: could not record parse fingerprint (${error.message})`);
 }
 
 async function closeRecoveredIssue(number: number, theater: Theater, count: number): Promise<boolean> {

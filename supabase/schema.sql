@@ -17,7 +17,16 @@ create table theaters (
   audition_page_url text,
   notes       text default '',
   is_active   boolean not null default true,
-  created_at  timestamptz not null default now()
+  created_at  timestamptz not null default now(),
+
+  -- Scraper bookkeeping (#185): a fingerprint of what was last parsed and
+  -- written for this theater, and when. The daily run skips a theater whose
+  -- fingerprint is unchanged and whose parse is under a week old; see
+  -- scraper/fingerprint.ts. Written only after the listings are, so a failed
+  -- write is retried rather than skipped. Added 2026-12-18; runnable slice:
+  -- migration-2026-12-18-parse-fingerprint.sql
+  parsed_hash text,
+  parsed_at   timestamptz
 );
 
 create table auditions (
@@ -110,3 +119,4 @@ create index scrape_batches_pending_idx on scrape_batches(submitted_at)
 alter table scrape_batches enable row level security;
 
 grant select, insert, update on table scrape_batches to service_role;
+
