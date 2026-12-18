@@ -58,6 +58,24 @@ export default function RootLayout({
         {children}
         {/* Twemoji is CC-BY 4.0, which requires credit wherever the graphic is used. */}
         <footer className="mt-auto px-4 py-6 text-center text-xs text-muted-foreground">
+          {/* Buy Me a Coffee's image button rather than its embed script: the script
+              injects the button with document.write, which doesn't run in a React
+              tree, and a plain link loads no third-party JavaScript. */}
+          <a
+            href="https://www.buymeacoffee.com/theatergirl62"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mb-3 inline-block"
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element -- remote SVG, no optimization needed */}
+            <img
+              src="https://img.buymeacoffee.com/button-api/?text=Buy%20me%20a%20burrito%20bowl&emoji=%F0%9F%8C%AF&slug=theatergirl62&button_colour=FFDD00&font_colour=000000&font_family=Poppins&outline_colour=000000&coffee_colour=ffffff"
+              alt="Buy me a burrito bowl"
+              height={40}
+              className="h-10 w-auto"
+            />
+          </a>
+          <br />
           Star icon by{" "}
           <a
             href="https://github.com/jdecked/twemoji"
