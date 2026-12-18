@@ -24,6 +24,9 @@ const MAX_PDF_PAGES = 100;
 // logged rather than OCR'd, until we know how common they are.
 const MIN_PDF_CHARS_PER_PAGE = 100;
 
+/** A soft 404: a 200 page whose opening text says the page is gone. */
+export const PAGE_NOT_FOUND_RE = /\b(page not found|404 not found|this page (doesn't|does not) exist|we couldn't find this page|page cannot be found)\b/i;
+
 export interface FetchResult {
   text: string | null;
   status: number; // HTTP status, or 0 for network/timeout errors
@@ -31,6 +34,8 @@ export interface FetchResult {
   kind?: 'html' | 'pdf';
   /** The raw markup, for callers that need the page's links. HTML only. */
   html?: string;
+  /** Where redirects ended up. Absent when nothing was read. */
+  finalUrl?: string;
 }
 
 export async function fetchPage(
@@ -73,7 +78,7 @@ export async function fetchPage(
     // (Palm Canyon's). The magic bytes settle it.
     if (/application\/pdf/i.test(contentType) || startsWithPdfMagic(body)) {
       const text = await pdfToText(body);
-      return { text, status: response.status, kind: 'pdf' };
+      return { text, status: response.status, kind: 'pdf', finalUrl: response.url };
     }
 
     const html = decode(body, contentType);
@@ -81,7 +86,7 @@ export async function fetchPage(
     if (truncated) {
       console.log(`  → Page text truncated: ${originalLength} chars reduced to ${MAX_TEXT_LENGTH}`);
     }
-    return { text, status: response.status, kind: 'html', html };
+    return { text, status: response.status, kind: 'html', html, finalUrl: response.url };
   } catch (err) {
     if (err instanceof Error && err.name === 'AbortError') {
       console.log(`  → Timeout after ${timeoutMs / 1000}s`);

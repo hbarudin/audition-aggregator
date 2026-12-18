@@ -2,17 +2,35 @@
 
 import { useActionState, useState, useEffect } from 'react';
 import Link from 'next/link';
-import { addTheater, findSimilarTheaters, SimilarTheater } from './actions';
+import { addTheater, checkAuditionPage, findSimilarTheaters, SimilarTheater } from './actions';
 import { track } from '@/lib/analytics';
 import NewTabNote from '@/components/NewTabNote';
 import type { Suggestion } from '@/lib/suggestion';
+import type { ScrapeCheck, Verdict } from '@/lib/scrapeCheck';
 
 /** A suggestion issue opened through its approve link, for an admin to review. */
 export interface Prefill {
   issueNumber: number;
   fields?: Suggestion;
   duplicates?: SimilarTheater[];
+  scrapeCheck?: ScrapeCheck;
   error?: string;
+}
+
+const VERDICT: Record<Verdict, { headline: string; box: string }> = {
+  good: { headline: 'Looks scrapeable', box: 'border-success-border bg-success-muted text-success' },
+  doubtful: { headline: 'Might not scrape well', box: 'border-warning-border bg-warning-muted text-warning' },
+  bad: { headline: 'The scraper can’t use this page', box: 'border-destructive bg-destructive/10 text-destructive' },
+};
+
+/** Only http(s) is ever made a link: the URL may be a visitor's. */
+function isWebUrl(raw: string): boolean {
+  try {
+    const { protocol } = new URL(raw);
+    return protocol === 'http:' || protocol === 'https:';
+  } catch {
+    return false;
+  }
 }
 
 const ISSUE_URL = 'https://github.com/hbarudin/audition-aggregator/issues/';
@@ -38,6 +56,8 @@ export default function AddTheaterForm({ isAdmin, prefill }: { isAdmin: boolean;
   const [name, setName] = useState(fields?.name ?? '');
   const [url, setUrl] = useState(fields?.audition_page_url ?? '');
   const [formKey, setFormKey] = useState(0);
+  const [scrapeCheck, setScrapeCheck] = useState(prefill?.scrapeCheck);
+  const [scraping, setScraping] = useState(false);
 
   useEffect(() => {
     if (formState && 'success' in formState && formState.success) {
@@ -47,6 +67,7 @@ export default function AddTheaterForm({ isAdmin, prefill }: { isAdmin: boolean;
       setDuplicates([]);
       setConfirmed(false);
       setReview(undefined);
+      setScrapeCheck(undefined);
       setFormKey((k) => k + 1);
     }
   }, [formState]);
@@ -59,6 +80,16 @@ export default function AddTheaterForm({ isAdmin, prefill }: { isAdmin: boolean;
       setConfirmed(false);
     } finally {
       setChecking(false);
+    }
+  }
+
+  async function runScrapeCheck() {
+    setScraping(true);
+    setScrapeCheck(undefined);
+    try {
+      setScrapeCheck((await checkAuditionPage(url)) ?? undefined);
+    } finally {
+      setScraping(false);
     }
   }
 
@@ -159,9 +190,41 @@ export default function AddTheaterForm({ isAdmin, prefill }: { isAdmin: boolean;
             className={inputClass}
             placeholder="https://..."
             value={url}
-            onChange={(e) => setUrl(e.target.value)}
+            onChange={(e) => {
+              setUrl(e.target.value);
+              // A result for the old address would vouch for the new one.
+              setScrapeCheck(undefined);
+            }}
             onBlur={(e) => checkDuplicates(name, e.target.value)}
           />
+          {isAdmin && (
+            <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+              {isWebUrl(url) && (
+                <a href={url} target="_blank" rel="noreferrer noopener" className="underline text-muted-foreground hover:text-foreground">
+                  Open page<NewTabNote />
+                </a>
+              )}
+              <button
+                type="button"
+                onClick={runScrapeCheck}
+                disabled={scraping || !isWebUrl(url)}
+                className="underline text-muted-foreground hover:text-foreground disabled:no-underline disabled:opacity-40 disabled:cursor-not-allowed"
+              >
+                {scraping ? 'Checking…' : scrapeCheck ? 'Check again' : 'Check if it’ll scrape'}
+              </button>
+            </div>
+          )}
+          {/* Always mounted, so the result is announced when it arrives. */}
+          <div role="status">
+            {scrapeCheck && (
+              <div className={`mt-3 rounded-md border px-4 py-3 text-sm ${VERDICT[scrapeCheck.verdict].box}`}>
+                <p className="font-medium">{VERDICT[scrapeCheck.verdict].headline}</p>
+                <ul className="mt-1 list-disc pl-5 space-y-0.5">
+                  {scrapeCheck.findings.map((f) => <li key={f.text}>{f.text}</li>)}
+                </ul>
+              </div>
+            )}
+          </div>
         </div>
 
         <div>

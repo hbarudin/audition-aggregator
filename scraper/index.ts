@@ -3,7 +3,7 @@ dotenv.config({ path: '.env.local' });
 
 import { createClient } from '@supabase/supabase-js';
 import { Theater } from '../lib/types';
-import { fetchPage } from './fetch';
+import { fetchPage, PAGE_NOT_FOUND_RE } from './fetch';
 import { Source, buildParseRequest, formatSources } from './parse';
 import { fetchLinkedPdfs } from './linked-pdfs';
 import {
@@ -24,8 +24,6 @@ const supabase = createClient(
 );
 
 const DELAY_MS = 1_000; // be polite to theater servers
-
-const PAGE_NOT_FOUND_RE = /\b(page not found|404 not found|this page (doesn't|does not) exist|we couldn't find this page|page cannot be found)\b/i;
 
 function sleep(ms: number) {
   return new Promise((resolve) => setTimeout(resolve, ms));

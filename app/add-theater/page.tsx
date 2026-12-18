@@ -2,6 +2,7 @@ import { redirect } from 'next/navigation';
 import { isAdmin } from '@/lib/admin';
 import { getIssue } from '@/lib/github';
 import { parseSuggestion, parseSuggestionNumber, SUGGESTION_LABEL } from '@/lib/suggestion';
+import { checkScrapability } from '@/lib/scrapeCheck';
 import { findSimilarTheaters } from './actions';
 import AddTheaterForm, { type Prefill } from './AddTheaterForm';
 
@@ -39,7 +40,10 @@ async function loadSuggestion(issueNumber: number): Promise<Prefill> {
   if (!fields) {
     return { issueNumber, error: `Couldn't read the fields in suggestion #${issueNumber}; copy them from the issue.` };
   }
-  // Checked here so the form opens with any duplicate warning already showing.
-  const duplicates = await findSimilarTheaters(fields.name, fields.audition_page_url);
-  return { issueNumber, fields, duplicates };
+  // Both run here so the form opens with their results already showing.
+  const [duplicates, scrapeCheck] = await Promise.all([
+    findSimilarTheaters(fields.name, fields.audition_page_url),
+    checkScrapability(fields.audition_page_url),
+  ]);
+  return { issueNumber, fields, duplicates, scrapeCheck };
 }

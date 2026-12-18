@@ -5,6 +5,7 @@ import { createClient } from '@supabase/supabase-js';
 import { isAdmin } from '@/lib/admin';
 import { geocodeCityState } from '@/lib/geo';
 import { closeIssue, createIssue, getIssue, updateIssueBody } from '@/lib/github';
+import { checkScrapability, type ScrapeCheck } from '@/lib/scrapeCheck';
 import { siteUrl } from '@/lib/site';
 import {
   approveLink,
@@ -59,6 +60,12 @@ export async function findSimilarTheaters(name: string, url: string): Promise<Si
 
   // deduplicate by id
   return [...new Map(found.map((t) => [t.id, t])).values()];
+}
+
+// Admin only: it has the server fetch a page, and visitors' URLs are untrusted.
+export async function checkAuditionPage(url: string): Promise<ScrapeCheck | null> {
+  if (!(await isAdmin())) return null;
+  return checkScrapability(url);
 }
 
 type FormState =
