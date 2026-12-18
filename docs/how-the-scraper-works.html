@@ -1,0 +1,371 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How the Scraper Works</title>
+<style>
+  :root {
+    --bg: #faf8f5; --surface: #ffffff; --surface-2: #f2efe9; --ink: #1f1d1a; --ink-2: #6a645b; --line: #e2ddd4;
+    --free: #2f7d5b; --free-bg: #e3f2ea; --paid: #c2521f; --paid-bg: #fbe6dc;
+    --accent: #3d5a98; --accent-bg: #e4eaf7; --warn: #9a7614; --warn-bg: #f7efd5;
+    --c1: #e9a98c; --c2: #d0693f; --c3: #7a3a20;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #161513; --surface: #201e1b; --surface-2: #2a2824; --ink: #eeeae3; --ink-2: #a39c91; --line: #3a3732;
+      --free: #6cc79c; --free-bg: #1d3329; --paid: #f0926a; --paid-bg: #3b2219;
+      --accent: #8fa9e6; --accent-bg: #222b40; --warn: #e2c36a; --warn-bg: #352d17;
+      --c1: #8a4a30; --c2: #d86c40; --c3: #f5b89a;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #161513; --surface: #201e1b; --surface-2: #2a2824; --ink: #eeeae3; --ink-2: #a39c91; --line: #3a3732;
+    --free: #6cc79c; --free-bg: #1d3329; --paid: #f0926a; --paid-bg: #3b2219;
+    --accent: #8fa9e6; --accent-bg: #222b40; --warn: #e2c36a; --warn-bg: #352d17;
+    --c1: #8a4a30; --c2: #d86c40; --c3: #f5b89a;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, system-ui, sans-serif; }
+  main { max-width: 1000px; margin: 0 auto; padding: 36px 16px 72px; }
+  h1 { font-size: clamp(26px, 5vw, 38px); line-height: 1.1; margin: 0 0 6px; letter-spacing: -.02em; }
+  h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: var(--ink-2); margin: 56px 0 14px; display: flex; align-items: center; gap: 10px; }
+  h2::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+  .lede { color: var(--ink-2); margin: 0; }
+  code { font: 12px ui-monospace, Menlo, monospace; background: var(--surface-2); padding: 1px 5px; border-radius: 4px; }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 18px; }
+  svg text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, system-ui, sans-serif; fill: var(--ink); }
+  svg .s { fill: var(--ink-2); font-size: 12px; }
+  svg .b { font-weight: 650; }
+  .tag { display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 99px; }
+  .tag.free { color: var(--free); background: var(--free-bg); }
+  .tag.paid { color: var(--paid); background: var(--paid-bg); }
+  .tag.plan { color: var(--warn); background: var(--warn-bg); }
+  .note { color: var(--ink-2); font-size: 12px; margin-top: 8px; }
+
+  .wide { display: block; } .narrow { display: none; }
+  @media (max-width: 700px) { .wide { display: none; } .narrow { display: block; } }
+  .diagram svg { width: 100%; height: auto; display: block; }
+
+  /* big money */
+  .money { display: grid; grid-template-columns: 220px 1fr; gap: 24px; align-items: center; }
+  @media (max-width: 700px) { .money { grid-template-columns: 1fr; } }
+  .big { font-size: 64px; font-weight: 750; letter-spacing: -.04em; line-height: 1; color: var(--paid); }
+  .big small { display: block; font-size: 14px; font-weight: 500; letter-spacing: 0; color: var(--ink-2); margin-top: 6px; }
+  .bars .lab { display: flex; justify-content: space-between; font-size: 12px; color: var(--ink-2); margin: 10px 0 4px; }
+  .bar { display: flex; height: 34px; border-radius: 8px; overflow: hidden; }
+  .bar > div { display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 650; color: #fff; white-space: nowrap; overflow: hidden; }
+  .bar .k1 { background: var(--c1); color: var(--ink); } .bar .k2 { background: var(--c2); } .bar .k3 { background: var(--c3); color: var(--bg); }
+  .key { display: flex; flex-wrap: wrap; gap: 14px; font-size: 12px; color: var(--ink-2); margin-top: 10px; }
+  .key i { display: inline-block; width: 11px; height: 11px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
+
+  /* tiles */
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
+  .tile { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px; text-align: center; }
+  .tile svg { width: 40px; height: 40px; display: block; margin: 0 auto 8px; }
+  .tile b { display: block; font-size: 13px; margin-bottom: 4px; }
+  .tile.paid { border-color: var(--paid); background: var(--paid-bg); }
+
+  /* waffle */
+  .waffle { display: grid; grid-template-columns: repeat(auto-fill, minmax(13px, 1fr)); gap: 3px; margin: 12px 0; }
+  .waffle i { aspect-ratio: 1; border-radius: 3px; background: var(--c2); transition: background .15s; }
+  .waffle i.skip { background: var(--free); opacity: .85; }
+  input[type=range] { width: 100%; accent-color: var(--free); }
+  .readout { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; margin-top: 10px; }
+  .readout div { background: var(--surface-2); border-radius: 12px; padding: 10px 12px; }
+  .readout b { display: block; font-size: 22px; letter-spacing: -.02em; }
+  .readout span { font-size: 12px; color: var(--ink-2); }
+  .readout .g b { color: var(--free); }
+
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  @media (max-width: 700px) { .two { grid-template-columns: 1fr; } }
+  footer { margin-top: 48px; color: var(--ink-2); font-size: 12px; }
+</style>
+</head>
+<body>
+
+<!-- shared icons -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--ink-2)"/></marker>
+    <symbol id="i-clock" viewBox="0 0 40 40"><circle cx="20" cy="20" r="15" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M20 11v9l6 4" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></symbol>
+    <symbol id="i-page" viewBox="0 0 40 40"><path d="M10 5h14l7 7v23H10z" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/><path d="M15 18h11M15 23h11M15 28h7" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+    <symbol id="i-pdf" viewBox="0 0 40 40"><path d="M10 5h14l7 7v23H10z" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/><text x="20.5" y="28" text-anchor="middle" font-size="9" font-weight="800" style="fill:currentColor">PDF</text></symbol>
+    <symbol id="i-env" viewBox="0 0 40 40"><rect x="6" y="10" width="28" height="20" rx="3" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M7 12l13 9 13-9" fill="none" stroke="currentColor" stroke-width="2.5"/></symbol>
+    <symbol id="i-ai" viewBox="0 0 40 40"><path d="M20 4c1.5 8 4 10.5 12 12-8 1.5-10.5 4-12 12-1.5-8-4-10.5-12-12 8-1.5 10.5-4 12-12z" fill="currentColor"/><path d="M31 25c.7 3.5 1.8 4.6 5 5.2-3.2.7-4.3 1.8-5 5.3-.7-3.5-1.8-4.6-5-5.3 3.2-.6 4.3-1.7 5-5.2z" fill="currentColor"/></symbol>
+    <symbol id="i-db" viewBox="0 0 40 40"><ellipse cx="20" cy="10" rx="12" ry="4.5" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M8 10v20c0 2.5 5.4 4.5 12 4.5s12-2 12-4.5V10M8 20c0 2.5 5.4 4.5 12 4.5s12-2 12-4.5" fill="none" stroke="currentColor" stroke-width="2.5"/></symbol>
+    <symbol id="i-web" viewBox="0 0 40 40"><rect x="5" y="8" width="30" height="24" rx="3" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M5 15h30" stroke="currentColor" stroke-width="2.5"/><circle cx="10" cy="11.5" r="1.3" fill="currentColor"/><circle cx="14" cy="11.5" r="1.3" fill="currentColor"/></symbol>
+    <symbol id="i-issue" viewBox="0 0 40 40"><circle cx="20" cy="20" r="14" fill="none" stroke="currentColor" stroke-width="2.5"/><circle cx="20" cy="20" r="3" fill="currentColor"/></symbol>
+    <symbol id="i-gh" viewBox="0 0 40 40"><rect x="6" y="8" width="28" height="24" rx="4" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M13 17l4 3-4 3M20 24h7" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-wrench" viewBox="0 0 40 40"><path d="M27 6a8 8 0 0 0-8 10L7 28a3 3 0 0 0 5 5l12-12a8 8 0 0 0 10-8l-5 3-4-1-1-4z" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/></symbol>
+    <symbol id="i-check" viewBox="0 0 40 40"><circle cx="20" cy="20" r="15" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M13 20l5 5 9-10" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-empty" viewBox="0 0 40 40"><circle cx="20" cy="20" r="15" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M13 27L27 13" stroke="currentColor" stroke-width="2.5"/></symbol>
+    <symbol id="i-warn" viewBox="0 0 40 40"><path d="M20 6l16 28H4z" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/><path d="M20 16v8" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/><circle cx="20" cy="29" r="1.8" fill="currentColor"/></symbol>
+    <symbol id="i-x" viewBox="0 0 40 40"><circle cx="20" cy="20" r="15" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M14 14l12 12M26 14L14 26" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/></symbol>
+  </defs>
+</svg>
+
+<main>
+<h1>The scraper, drawn</h1>
+<p class="lede">Every morning: read ~339 audition pages, have Claude turn them into listings, write them to the database.</p>
+
+<!-- ───────────── PIPELINE ───────────── -->
+<h2>The daily run</h2>
+
+<div class="card diagram wide">
+<svg viewBox="0 0 1000 350" role="img" aria-label="Daily pipeline: cron, fetch pages and PDFs, build requests, Claude batch (paid), collect and write to database, website.">
+  <!-- paid zone -->
+  <rect x="482" y="28" width="196" height="272" rx="18" fill="var(--paid-bg)" stroke="var(--paid)" stroke-dasharray="6 5"/>
+  <text x="580" y="52" text-anchor="middle" class="b" style="fill:var(--paid);font-size:13px">THE ONLY PAID STEP</text>
+
+  <!-- nodes -->
+  <g style="color:var(--ink-2)">
+    <circle cx="70" cy="140" r="42" fill="var(--surface-2)" stroke="var(--line)"/>
+    <use href="#i-clock" x="48" y="118" width="44" height="44"/>
+  </g>
+  <text x="70" y="208" text-anchor="middle" class="b">Cron</text>
+  <text x="70" y="226" text-anchor="middle" class="s">8am ET daily</text>
+
+  <g style="color:var(--accent)">
+    <circle cx="230" cy="140" r="42" fill="var(--accent-bg)" stroke="var(--accent)"/>
+    <use href="#i-page" x="200" y="116" width="36" height="36"/>
+    <use href="#i-pdf" x="224" y="128" width="32" height="32"/>
+  </g>
+  <text x="230" y="208" text-anchor="middle" class="b">Fetch</text>
+  <text x="230" y="226" text-anchor="middle" class="s">339 pages + ≤2 PDFs each</text>
+
+  <g style="color:var(--ink-2)">
+    <circle cx="390" cy="140" r="42" fill="var(--surface-2)" stroke="var(--line)"/>
+    <use href="#i-env" x="368" y="118" width="44" height="44"/>
+  </g>
+  <text x="390" y="208" text-anchor="middle" class="b">Package</text>
+  <text x="390" y="226" text-anchor="middle" class="s">1 request per theater</text>
+
+  <g style="color:var(--paid)">
+    <circle cx="580" cy="140" r="52" fill="var(--surface)" stroke="var(--paid)" stroke-width="2"/>
+    <use href="#i-ai" x="552" y="112" width="56" height="56"/>
+  </g>
+  <text x="580" y="218" text-anchor="middle" class="b">Claude Haiku 4.5</text>
+  <text x="580" y="236" text-anchor="middle" class="s">one batch · half price</text>
+  <text x="580" y="276" text-anchor="middle" class="b" style="fill:var(--paid);font-size:22px">$0.43</text>
+
+  <g style="color:var(--free)">
+    <circle cx="770" cy="140" r="42" fill="var(--free-bg)" stroke="var(--free)"/>
+    <use href="#i-db" x="748" y="118" width="44" height="44"/>
+  </g>
+  <text x="770" y="208" text-anchor="middle" class="b">Collect</text>
+  <text x="770" y="226" text-anchor="middle" class="s">check · replace rows</text>
+
+  <g style="color:var(--ink-2)">
+    <circle cx="930" cy="140" r="42" fill="var(--surface-2)" stroke="var(--line)"/>
+    <use href="#i-web" x="908" y="118" width="44" height="44"/>
+  </g>
+  <text x="930" y="208" text-anchor="middle" class="b">Website</text>
+  <text x="930" y="226" text-anchor="middle" class="s">reads the rows</text>
+
+  <!-- arrows -->
+  <g stroke="var(--ink-2)" stroke-width="1.8" fill="none" marker-end="url(#arr)">
+    <path d="M114 140H184"/><path d="M274 140H344"/><path d="M434 140H524"/><path d="M634 140H724"/><path d="M814 140H884"/>
+  </g>
+
+  <!-- side annotations -->
+  <path d="M230 98 V72" stroke="var(--warn)" stroke-width="1.5" marker-end="url(#arr)"/>
+  <rect x="160" y="22" width="140" height="44" rx="10" fill="var(--warn-bg)"/>
+  <text x="230" y="40" text-anchor="middle" class="s" style="fill:var(--warn);font-weight:650">404 / dead page</text>
+  <text x="230" y="57" text-anchor="middle" class="s" style="fill:var(--warn)">→ deactivate + issue</text>
+
+  <path d="M580 88 V70" stroke="var(--ink-2)" stroke-width="1.5" stroke-dasharray="3 3"/>
+  <text x="580" y="80" text-anchor="middle" class="s" dy="-14">⏱ wait ≤ 90 min</text>
+
+  <path d="M770 98 V72" stroke="var(--warn)" stroke-width="1.5" marker-end="url(#arr)"/>
+  <rect x="700" y="22" width="140" height="44" rx="10" fill="var(--warn-bg)"/>
+  <text x="770" y="40" text-anchor="middle" class="s" style="fill:var(--warn);font-weight:650">page recovered</text>
+  <text x="770" y="57" text-anchor="middle" class="s" style="fill:var(--warn)">→ close its issue</text>
+
+  <!-- leftover loop -->
+  <path d="M580 300 V318 Q580 330 568 330 H82 Q70 330 70 318 V244" stroke="var(--ink-2)" stroke-width="1.4" stroke-dasharray="4 4" fill="none" marker-end="url(#arr)"/>
+  <rect x="190" y="320" width="290" height="20" fill="var(--surface)"/>
+  <text x="335" y="334" text-anchor="middle" class="s">not done in time? tomorrow's run collects it first</text>
+</svg>
+</div>
+
+<div class="card diagram narrow">
+<svg viewBox="0 0 340 630" role="img" aria-label="Daily pipeline, vertical.">
+  <rect x="14" y="300" width="312" height="120" rx="16" fill="var(--paid-bg)" stroke="var(--paid)" stroke-dasharray="6 5"/>
+  <g stroke="var(--ink-2)" stroke-width="1.8" marker-end="url(#arr)">
+    <path d="M70 82V116"/><path d="M70 182V216"/><path d="M70 282V322"/><path d="M70 396V446"/><path d="M70 512V546"/>
+  </g>
+  <g style="color:var(--ink-2)"><circle cx="70" cy="50" r="32" fill="var(--surface-2)" stroke="var(--line)"/><use href="#i-clock" x="52" y="32" width="36" height="36"/></g>
+  <text x="120" y="46" class="b">Cron</text><text x="120" y="64" class="s">8am ET daily</text>
+  <g style="color:var(--accent)"><circle cx="70" cy="150" r="32" fill="var(--accent-bg)" stroke="var(--accent)"/><use href="#i-page" x="50" y="131" width="30" height="30"/><use href="#i-pdf" x="68" y="140" width="26" height="26"/></g>
+  <text x="120" y="146" class="b">Fetch</text><text x="120" y="164" class="s">339 pages + ≤2 PDFs each</text>
+  <g style="color:var(--ink-2)"><circle cx="70" cy="250" r="32" fill="var(--surface-2)" stroke="var(--line)"/><use href="#i-env" x="52" y="232" width="36" height="36"/></g>
+  <text x="120" y="246" class="b">Package</text><text x="120" y="264" class="s">1 request per theater</text>
+  <g style="color:var(--paid)"><circle cx="70" cy="360" r="36" fill="var(--surface)" stroke="var(--paid)" stroke-width="2"/><use href="#i-ai" x="48" y="338" width="44" height="44"/></g>
+  <text x="120" y="342" class="b">Claude Haiku 4.5</text><text x="120" y="360" class="s">one batch · half price</text>
+  <text x="120" y="390" class="b" style="fill:var(--paid);font-size:20px">$0.43 / run</text>
+  <g style="color:var(--free)"><circle cx="70" cy="480" r="32" fill="var(--free-bg)" stroke="var(--free)"/><use href="#i-db" x="52" y="462" width="36" height="36"/></g>
+  <text x="120" y="476" class="b">Collect</text><text x="120" y="494" class="s">check · replace rows</text>
+  <g style="color:var(--ink-2)"><circle cx="70" cy="580" r="32" fill="var(--surface-2)" stroke="var(--line)"/><use href="#i-web" x="52" y="562" width="36" height="36"/></g>
+  <text x="120" y="576" class="b">Website</text><text x="120" y="594" class="s">reads the rows</text>
+</svg>
+</div>
+
+<!-- ───────────── MONEY ───────────── -->
+<h2>Where the money goes</h2>
+
+<div class="card money">
+  <div class="big">$0.43<small>per run · ≈ $13/mo · ≈ $158/yr</small></div>
+  <div class="bars">
+    <div class="lab"><span>Tokens sent &amp; received</span><span>644k</span></div>
+    <div class="bar">
+      <div class="k1" style="width:31.5%">203k</div>
+      <div class="k2" style="width:59.8%">385k</div>
+      <div class="k3" style="width:8.7%">56k</div>
+    </div>
+    <div class="lab"><span>Dollars</span><span>$0.43</span></div>
+    <div class="bar">
+      <div class="k1" style="width:23.4%">$0.10</div>
+      <div class="k2" style="width:44.3%">$0.19</div>
+      <div class="k3" style="width:32.3%">$0.14</div>
+    </div>
+    <div class="key">
+      <span><i style="background:var(--c1)"></i>Instructions (same every theater)</span>
+      <span><i style="background:var(--c2)"></i>Page + PDF text</span>
+      <span><i style="background:var(--c3)"></i>Answer (5× pricier per token)</span>
+    </div>
+  </div>
+</div>
+<p class="note">Nov 2026 measurement scaled to 339 theaters; instructions measured at 607 tokens then. Batch prices: $0.50/M in, $2.50/M out.</p>
+
+<div class="tiles" style="margin-top:14px">
+  <div class="tile paid"><svg style="color:var(--paid)"><use href="#i-ai"/></svg><b>Claude parse</b><span class="tag paid">daily bill</span></div>
+  <div class="tile"><svg style="color:var(--paid)"><use href="#i-wrench"/></svg><b>Repair scripts</b><span class="tag paid">by hand, rare</span></div>
+  <div class="tile"><svg style="color:var(--free)"><use href="#i-gh"/></svg><b>GitHub Actions</b><span class="tag free">free · public repo</span></div>
+  <div class="tile"><svg style="color:var(--free)"><use href="#i-page"/></svg><b>Fetching pages</b><span class="tag free">free</span></div>
+  <div class="tile"><svg style="color:var(--free)"><use href="#i-issue"/></svg><b>GitHub Issues</b><span class="tag free">free</span></div>
+  <div class="tile"><svg style="color:var(--warn)"><use href="#i-db"/></svg><b>Supabase</b><span class="tag plan">your plan</span></div>
+  <div class="tile"><svg style="color:var(--warn)"><use href="#i-web"/></svg><b>Vercel site</b><span class="tag plan">your plan</span></div>
+</div>
+
+<!-- ───────────── OUTCOMES ───────────── -->
+<h2>What each answer does to a theater's listings</h2>
+<div class="tiles">
+  <div class="tile"><svg style="color:var(--free)"><use href="#i-check"/></svg><b>Listings found</b><span class="tag free">replaced</span></div>
+  <div class="tile"><svg style="color:var(--ink-2)"><use href="#i-empty"/></svg><b>Nothing listed</b><span class="tag plan">cleared</span></div>
+  <div class="tile"><svg style="color:var(--warn)"><use href="#i-warn"/></svg><b>Garbled answer</b><span class="tag free">old rows kept</span></div>
+  <div class="tile"><svg style="color:var(--paid)"><use href="#i-x"/></svg><b>Request errored</b><span class="tag free">old rows kept</span></div>
+</div>
+
+<!-- ───────────── #185 ───────────── -->
+<h2>#185: skip pages that haven't changed</h2>
+
+<div class="card diagram">
+<svg viewBox="0 0 900 270" role="img" aria-label="After fetch, compare fingerprint. Unchanged: re-stamp rows, free. Changed: send to Claude.">
+  <g style="color:var(--accent)">
+    <circle cx="70" cy="135" r="42" fill="var(--accent-bg)" stroke="var(--accent)"/>
+    <use href="#i-page" x="42" y="111" width="36" height="36"/><use href="#i-pdf" x="64" y="123" width="32" height="32"/>
+  </g>
+  <text x="70" y="200" text-anchor="middle" class="b">Fetch</text>
+  <path d="M114 135H198" stroke="var(--ink-2)" stroke-width="1.8" marker-end="url(#arr)"/>
+
+  <!-- fingerprint -->
+  <rect x="205" y="85" width="180" height="100" rx="14" fill="var(--surface-2)" stroke="var(--line)"/>
+  <text x="295" y="113" text-anchor="middle" class="b">Fingerprint</text>
+  <text x="295" y="140" text-anchor="middle" style="font: 600 15px ui-monospace, Menlo, monospace; fill:var(--accent)">074ce1af…</text>
+  <text x="295" y="165" text-anchor="middle" class="s">vs. last good parse</text>
+
+  <path d="M385 115 C440 115, 450 60, 520 60" stroke="var(--free)" stroke-width="2" fill="none" marker-end="url(#arr)"/>
+  <text x="445" y="70" text-anchor="middle" class="b" style="fill:var(--free);font-size:13px">same</text>
+  <path d="M385 155 C440 155, 450 210, 520 210" stroke="var(--paid)" stroke-width="2" fill="none" marker-end="url(#arr)"/>
+  <text x="445" y="213" text-anchor="middle" class="b" style="fill:var(--paid);font-size:13px">changed</text>
+
+  <rect x="527" y="22" width="360" height="76" rx="14" fill="var(--free-bg)" stroke="var(--free)"/>
+  <g style="color:var(--free)"><use href="#i-check" x="545" y="38" width="44" height="44"/></g>
+  <text x="602" y="54" class="b">Skip · keep rows, bump date</text>
+  <text x="602" y="78" class="b" style="fill:var(--free);font-size:20px">$0</text>
+
+  <rect x="527" y="172" width="360" height="76" rx="14" fill="var(--paid-bg)" stroke="var(--paid)"/>
+  <g style="color:var(--paid)"><use href="#i-ai" x="545" y="188" width="44" height="44"/></g>
+  <text x="602" y="204" class="b">Send to Claude, as today</text>
+  <text x="602" y="228" class="b" style="fill:var(--paid);font-size:20px">≈ $0.0013</text>
+</svg>
+</div>
+<p class="note">Fingerprint = page + PDFs + name + URL + instructions. Any change re-parses. Always re-parsed weekly, and whenever a Broken-page issue is open.</p>
+
+<div class="card" style="margin-top:14px">
+  <div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap">
+    <b>If <span id="hitv">60</span>% of pages are unchanged on a given day…</b>
+    <span class="key" style="margin:0"><span><i style="background:var(--free)"></i>skipped</span><span><i style="background:var(--c2)"></i>sent to Claude</span></span>
+  </div>
+  <input id="hit" type="range" min="0" max="85" step="5" value="60" aria-label="Share of pages unchanged">
+  <div class="waffle" id="waffle" aria-hidden="true"></div>
+  <div class="readout">
+    <div class="g"><b id="o-run">$0.26</b><span>saved / run</span></div>
+    <div class="g"><b id="o-mo">$7.80</b><span>saved / month</span></div>
+    <div class="g"><b id="o-yr">$95</b><span>saved / year</span></div>
+    <div><b id="o-new">$0.17</b><span>new cost / run</span></div>
+  </div>
+  <p class="note">One square = one theater. The real percentage is unknown until we measure it. Max ≈ 85% because of the weekly re-parse.</p>
+</div>
+
+<!-- ───────────── OBSERVABILITY ───────────── -->
+<h2>Measuring it for real</h2>
+
+<div class="card diagram">
+<svg viewBox="0 0 900 300" role="img" aria-label="Illustration: cost per run flat before the change, then drops once unchanged pages are skipped; dashed line shows what it would have cost.">
+  <!-- phases -->
+  <rect x="60" y="20" width="280" height="220" fill="var(--accent-bg)" opacity=".7"/>
+  <rect x="340" y="20" width="540" height="220" fill="var(--free-bg)" opacity=".7"/>
+  <text x="200" y="44" text-anchor="middle" class="b" style="fill:var(--accent)">① Before (Dec 16–18)</text>
+  <text x="200" y="62" text-anchor="middle" class="s">measured ≈ $0.58 / run</text>
+  <text x="610" y="44" text-anchor="middle" class="b" style="fill:var(--free)">② Skipping on</text>
+  <text x="610" y="62" text-anchor="middle" class="s">saving = gap between the lines</text>
+  <!-- axes -->
+  <path d="M60 240H880M60 20V240" stroke="var(--line)"/>
+  <text x="50" y="104" text-anchor="end" class="s">$0.43</text>
+  <text x="50" y="190" text-anchor="end" class="s">$0.17</text>
+  <text x="60" y="262" class="s">day 1</text><text x="340" y="262" text-anchor="middle" class="s">flip the switch</text><text x="880" y="262" text-anchor="end" class="s">day 21</text>
+  <!-- would-have-cost line -->
+  <polyline fill="none" stroke="var(--paid)" stroke-width="2" stroke-dasharray="6 5" points="340,100 420,98 480,104 540,99 600,101 660,97 720,103 780,100 840,99 880,101"/>
+  <!-- actual -->
+  <polyline fill="none" stroke="var(--paid)" stroke-width="3" stroke-linejoin="round" points="60,100 100,102 140,98 180,101 220,99 260,103 300,100 340,100 360,186 420,182 480,192 540,108 560,186 600,184 660,190 720,180 780,188 820,110 840,186 880,183"/>
+  <path d="M640 108 V176" stroke="var(--free)" stroke-width="2" marker-end="url(#arr)" marker-start="url(#arr)"/>
+  <text x="652" y="146" class="b" style="fill:var(--free)">saved</text>
+  <text x="540" y="128" text-anchor="middle" class="s">weekly re-parse</text>
+  <text x="96" y="285" class="s">Illustration of the chart a per-run table would give you, not real data.</text>
+</svg>
+</div>
+
+<div class="two" style="margin-top:12px">
+  <div class="tile" style="text-align:left"><b>Today</b><span class="note">Token counts live only in each Actions log line. No history, nothing to chart.</span></div>
+  <div class="tile" style="text-align:left"><b>Proposed: <code>scrape_runs</code> table</b><span class="note">One row per run: theaters · skipped · sent · tokens in/out · $.</span></div>
+</div>
+
+<footer>Drawn 2026-12-18 from branch <code>skip-unchanged-pages-185</code>. Costs: Nov 2026 measurement, Haiku 4.5 batch prices.</footer>
+</main>
+
+<script>
+(function () {
+  var RUN = 0.434, N = 339;
+  var s = document.getElementById('hit'), w = document.getElementById('waffle');
+  // fixed shuffled order, so raising the slider only adds green squares
+  var order = [], cells = [];
+  for (var i = 0; i < N; i++) { order.push(i); var c = document.createElement('i'); w.appendChild(c); cells.push(c); }
+  var seed = 7; function rnd() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
+  for (var j = N - 1; j > 0; j--) { var k = Math.floor(rnd() * (j + 1)); var t = order[j]; order[j] = order[k]; order[k] = t; }
+  function fmt(n) { return n >= 10 ? '$' + Math.round(n) : '$' + n.toFixed(2); }
+  function update() {
+    var h = +s.value / 100, saved = RUN * h, skip = Math.round(N * h);
+    document.getElementById('hitv').textContent = s.value;
+    document.getElementById('o-run').textContent = fmt(saved);
+    document.getElementById('o-mo').textContent = fmt(saved * 30);
+    document.getElementById('o-yr').textContent = fmt(saved * 365);
+    document.getElementById('o-new').textContent = fmt(RUN - saved);
+    for (var x = 0; x < N; x++) cells[order[x]].className = x < skip ? 'skip' : '';
+  }
+  s.addEventListener('input', update); update();
+})();
+</script>
+</body>
+</html>
