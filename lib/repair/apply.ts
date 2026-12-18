@@ -1,5 +1,6 @@
 import { SupabaseClient } from '@supabase/supabase-js';
 import { commentOnIssue, closeIssue, addLabel } from '../../scraper/github';
+import { describeOwners, theatersUsingUrl } from '../theaterUrl';
 
 /**
  * The write half of the theater-repair workflow, shared by the CLI
@@ -71,6 +72,15 @@ export async function applyDecision(
           new URL(url);
         } catch {
           return done(false, `Not a valid URL: ${url}`);
+        }
+        // How all three duplicate theaters got in (#151): a twin already had
+        // this page, and storing it again meant two rows scraping one page.
+        const owners = await theatersUsingUrl(supabase, url, target.theaterId);
+        if (owners.length) {
+          return done(
+            false,
+            `Already the audition page for ${describeOwners(owners)}. This is likely the same theater stored twice; merge them instead.`
+          );
         }
         values.audition_page_url = url;
       }

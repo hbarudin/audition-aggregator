@@ -3,6 +3,7 @@
 import { createClient } from '@supabase/supabase-js';
 import { isAdmin } from '@/lib/admin';
 import { geocodeCityState } from '@/lib/geo';
+import { describeOwners, theatersUsingUrl } from '@/lib/theaterUrl';
 
 function serverClient() {
   return createClient(
@@ -36,7 +37,15 @@ export async function updateTheater(_prevState: UpdateState, formData: FormData)
   // city's ones behind: a wrong location is worse than no location.
   const coordinates = geocodeCityState(city, state);
 
-  const { error } = await serverClient()
+  const sb = serverClient();
+  if (audition_page_url) {
+    const owners = await theatersUsingUrl(sb, audition_page_url, id);
+    if (owners.length) {
+      return { error: `That URL is already the audition page for ${describeOwners(owners)}.` };
+    }
+  }
+
+  const { error } = await sb
     .from('theaters')
     .update({
       name,

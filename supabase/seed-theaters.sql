@@ -1,4 +1,4 @@
--- Theater seed data (338 theaters)
+-- Theater seed data (336 theaters)
 -- Paste into the Supabase SQL editor and run.
 INSERT INTO theaters (name, city, state, audition_page_url, notes) VALUES
   ('3-D Theatrics', 'Long Beach', 'CA', 'https://www.3dtheatricals.org/auditions/', 'No housing or transportation provided'),
@@ -44,7 +44,7 @@ INSERT INTO theaters (name, city, state, audition_page_url, notes) VALUES
   ('Cabrillo Music Theatre', 'Thousand Oaks', 'CA', 'https://www.cabrillostage.com/auditions', 'No housing'),
   ('Cain Park', 'Cleveland Heights', 'OH', 'https://www.cainpark.com/241/Performance', ''),
   ('Cape Fear Regional Theatre', 'Fayetteville', 'NC', NULL, ''),
-  ('Capitol Repertory Theatre', 'Albany', 'NY', 'https://capitalrep.org/auditions/', ''),
+  ('Capital Repertory Theatre', 'Albany', 'NY', 'https://attherep.org/auditions/', ''),
   ('Cardinal Stage Company', 'Bloomington', 'IN', 'https://cardinalstage.org/about-us/auditions/', ''),
   ('Carousel Music Theatre', 'Boothbay Harbor', 'ME', 'https://www.carouselmusictheater.org/auditions.html', ''),
   ('Casa Manana Theatre', 'Fort Worth', 'TX', 'http://www.casamanana.org/about/auditions/', ''),
@@ -85,7 +85,6 @@ INSERT INTO theaters (name, city, state, audition_page_url, notes) VALUES
   ('Exit 86 Theatre', 'Elmira', 'NY', 'https://www.exit82theatre.com/', ''),
   ('Farmers Alley Theatre', 'Kalamazoo', 'MI', 'http://www.farmersalleytheatre.com/auditions', ''),
   ('Festival  56', 'Princeton', 'IL', 'http://www.festival56.com/employment', ''),
-  ('Finger Lakes Musical Theatre Festival', 'Auburn', 'NY', NULL, ''),
   ('Firehouse Center for the Arts', 'Newburyport', 'MA', 'https://www.firehouse.org/auditions/', ''),
   ('Fireside Theatre', 'Fort Atkinson', 'WI', 'http://www.firesidetheatre.com/', 'On Backstage'),
   ('Flat Rock Playhouse', 'Flat Rock', 'NC', 'https://www.flatrockplayhouse.org/youth-auditions', ''),
@@ -97,7 +96,6 @@ INSERT INTO theaters (name, city, state, audition_page_url, notes) VALUES
   ('Fulton Theatre', 'Lancaster', 'PA', 'http://www.thefulton.org/about/auditions/', ''),
   ('Garden Theatre', 'Winter Garden', 'FL', 'http://www.gardentheatre.org/get-involved/audition/', 'no housing'),
   ('Garland Summer Musicals', 'Garland', 'TX', NULL, ''),
-  ('Garland Theatre', 'Garland', 'TX', 'https://www.garlandsummermusicals.org/index.php/season-schedule/auditions', ''),
   ('Gateway Playhouse', 'Somers Point', 'NJ', 'http://www.gatewaybythebay.org/', ''),
   ('Glow Lyric Theatre', 'Greenville', 'SC', 'http://glowlyric.com/about-us-2/auditions/', ''),
   ('Goodman Theatre', 'Chicago', 'IL', 'http://www.goodmantheatre.org/About/Auditions/', 'Acting Only'),

@@ -2,6 +2,7 @@
 
 import { createClient } from '@supabase/supabase-js';
 import { geocodeCityState } from '@/lib/geo';
+import { describeOwners, theatersUsingUrl } from '@/lib/theaterUrl';
 
 function serverClient() {
   return createClient(
@@ -32,13 +33,16 @@ export async function findSimilarTheaters(name: string, url: string): Promise<Si
     if (data) found.push(...data);
   }
 
+  // Matched loosely (www, scheme, trailing slash), so the warning catches the
+  // same page typed a slightly different way.
+  // Best-effort here, since this runs as the reader types; addTheater repeats
+  // the check and refuses on failure.
   if (url.trim()) {
-    const { data } = await sb
-      .from('theaters')
-      .select('id, name, city, state, audition_page_url')
-      .eq('audition_page_url', url.trim())
-      .limit(3);
-    if (data) found.push(...data);
+    try {
+      found.push(...(await theatersUsingUrl(sb, url)));
+    } catch {
+      // the warning is a convenience; the save is the gate
+    }
   }
 
   // deduplicate by id
@@ -62,7 +66,17 @@ export async function addTheater(_prevState: FormState, formData: FormData): Pro
   // scripts/geo/backfill-coordinates.ts picks it up if the city is corrected.
   const coordinates = geocodeCityState(city, state);
 
-  const { error } = await serverClient()
+  // A similar name is only a warning (two theaters can share one), but a
+  // shared audition page is always the same theater twice (#151).
+  const sb = serverClient();
+  if (audition_page_url) {
+    const owners = await theatersUsingUrl(sb, audition_page_url);
+    if (owners.length) {
+      return { error: `That URL is already the audition page for ${describeOwners(owners)}.` };
+    }
+  }
+
+  const { error } = await sb
     .from('theaters')
     .insert({
       name,
