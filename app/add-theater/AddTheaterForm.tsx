@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { addTheater, checkAuditionPage, findSimilarTheaters, SimilarTheater } from './actions';
 import { track } from '@/lib/analytics';
 import NewTabNote from '@/components/NewTabNote';
+import { logout } from '../admin/login/actions';
 import type { Suggestion } from '@/lib/suggestion';
 import type { ScrapeCheck, Verdict } from '@/lib/scrapeCheck';
 
@@ -110,6 +111,18 @@ export default function AddTheaterForm({ isAdmin, prefill }: { isAdmin: boolean;
           ← Back
         </Link>
       </header>
+
+      {/* The admin and visitor forms look alike, and the login lasts 30 days,
+          so it's easy to add a theater directly while meaning to test a
+          suggestion. A suggestion review has its own banner instead. */}
+      {isAdmin && !review && (
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-md border border-border px-4 py-3 text-sm text-muted-foreground">
+          <p>You’re signed in as admin, so this adds the theater straight to the daily scrape. No review issue is filed.</p>
+          <form action={logout}>
+            <button type="submit" className="underline hover:text-foreground">Sign out</button>
+          </form>
+        </div>
+      )}
 
       {/* Always mounted: a live region only announces changes to content it
           already holds, so one rendered alongside its message can be missed. */}
