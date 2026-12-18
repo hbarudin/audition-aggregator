@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Audition } from '@/lib/types';
 import { fetchAuditions, VALID_SORTS } from '@/lib/auditionQuery';
-import { pastFilter } from '@/lib/expiry';
+import { newestScrape, pastFilter } from '@/lib/expiry';
 import SearchableAuditionTable from '@/components/SearchableAuditionTable';
 import { parseFilters, RawSearchParams } from '@/lib/filterParams';
 
@@ -20,7 +20,7 @@ export default async function PastAuditions({
   const sort = VALID_SORTS.includes(sortParam) ? sortParam : 'audition_dates';
   const direction = params.dir === 'desc' ? 'desc' : ('asc' as const);
 
-  const { data: auditions, error } = await fetchAuditions(pastFilter(), sort, direction);
+  const { data: auditions, error } = await fetchAuditions(pastFilter(await newestScrape()), sort, direction);
 
   return (
     <main className="max-w-6xl mx-auto px-4 py-10">

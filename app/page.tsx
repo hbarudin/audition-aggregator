@@ -1,8 +1,7 @@
 import Link from 'next/link';
-import { supabase } from '@/lib/supabase';
 import { Audition } from '@/lib/types';
 import { fetchAuditions, VALID_SORTS } from '@/lib/auditionQuery';
-import { upcomingFilter } from '@/lib/expiry';
+import { newestScrape, upcomingFilter } from '@/lib/expiry';
 import SearchableAuditionTable from '@/components/SearchableAuditionTable';
 import { parseFilters, RawSearchParams } from '@/lib/filterParams';
 import UpdatedAgo from '@/components/UpdatedAgo';
@@ -19,16 +18,10 @@ export default async function Home({
   const sort = VALID_SORTS.includes(sortParam) ? sortParam : 'audition_dates';
   const direction = params.dir === 'desc' ? 'desc' : ('asc' as const);
 
-  const [{ data: auditions, error }, { data: lastScrape }] = await Promise.all([
-    fetchAuditions(upcomingFilter(), sort, direction),
-    supabase
-      .from('auditions')
-      .select('scraped_at')
-      .not('scraped_at', 'is', null)
-      .order('scraped_at', { ascending: false })
-      .limit(1)
-      .maybeSingle(),
-  ]);
+  // Read first: it is both the "updated" line and the reference point for
+  // dropping undated rows the scraper stopped refreshing (lib/expiry.ts).
+  const lastScrape = await newestScrape();
+  const { data: auditions, error } = await fetchAuditions(upcomingFilter(lastScrape), sort, direction);
 
   return (
     <main className="max-w-6xl mx-auto px-4 py-10">
@@ -37,7 +30,7 @@ export default async function Home({
           <h1 className="text-2xl font-bold tracking-tight">Audition Aggregator</h1>
           <p className="text-muted-foreground text-sm mt-1">
             Non-union theater auditions, updated daily
-            {lastScrape?.scraped_at && <UpdatedAgo iso={lastScrape.scraped_at} />}
+            {lastScrape && <UpdatedAgo iso={lastScrape} />}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 sm:mt-1 sm:shrink-0">
