@@ -107,7 +107,7 @@ Field rules:
 - housing: "yes" if housing is offered, "no" if explicitly not offered, "unknown" if not mentioned
 - A listing with no date is still a listing. If the page names a specific show, season, or audition event but gives no date — because the date sits behind a signup form, an application link, or a linked breakdown — return it with null dates rather than omitting it.
 - Do NOT return an entry for a page that only describes how auditioning works in general ("submit a headshot and resume", "auditions are by appointment", "we hold EPAs each spring") without naming a specific show, season, or audition event.
-- The content may hold several sources, each marked [SOURCE n: url]: the theater's audition page and audition documents it links to. Treat them together as one theater's audition information. Return each listing once even if more than one source mentions it, combining what the sources say about it.
+- The content may hold several sources, each marked [SOURCE n: url]: the theater's audition page and audition documents it links to. Return every listing found in any source; a listing that appears in only one source still counts. Merge two entries only when they are clearly the same show or audition event, and then combine what each source says about it (for example, a date that only the document gives).
 - If no auditions are currently listed, return { "auditions": [] }`,
     messages: [
       {
