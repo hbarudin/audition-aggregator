@@ -4,7 +4,8 @@ dotenv.config({ path: '.env.local' });
 import { createClient } from '@supabase/supabase-js';
 import { Theater } from '../lib/types';
 import { fetchPage } from './fetch';
-import { buildParseRequest } from './parse';
+import { Source, buildParseRequest, formatSources } from './parse';
+import { fetchLinkedPdfs } from './linked-pdfs';
 import {
   ParseRequest,
   cancelBatch,
@@ -115,7 +116,8 @@ async function fetchAll(theaters: Theater[], openIssues: Set<string>): Promise<F
     }
 
     try {
-      const { text: pageText, status } = await fetchPage(theater.audition_page_url!);
+      const url = theater.audition_page_url!;
+      const { text: pageText, status, html } = await fetchPage(url);
 
       if (status === 404) {
         if (await deactivateTheater(theater, `HTTP 404 — page does not exist`, openIssues)) deactivated++;
@@ -124,11 +126,19 @@ async function fetchAll(theaters: Theater[], openIssues: Set<string>): Promise<F
       } else if (PAGE_NOT_FOUND_RE.test(pageText.slice(0, 2_000))) {
         if (await deactivateTheater(theater, `Page content matches "page not found" pattern`, openIssues)) deactivated++;
       } else {
+        // Only after the page itself has passed the 404 checks: a dead page's
+        // leftover links are not worth downloading.
+        const sources: Source[] = [
+          { url, text: pageText },
+          ...(html ? await fetchLinkedPdfs(html, url) : []),
+        ];
+        const text = formatSources(sources);
         requests.push({
           theaterId: theater.id,
-          params: buildParseRequest(pageText, theater.name),
+          params: buildParseRequest(text, theater.name),
         });
-        console.log(`  → Queued for parsing (${pageText.length} chars)`);
+        const pdfs = sources.length - 1;
+        console.log(`  → Queued for parsing (${text.length} chars${pdfs ? `, incl. ${pdfs} linked PDF(s)` : ''})`);
       }
     } catch (err) {
       console.log(`  → Unexpected error: ${err}`);
