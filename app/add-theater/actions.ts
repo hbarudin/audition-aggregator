@@ -1,7 +1,9 @@
 'use server';
 
 import { createClient } from '@supabase/supabase-js';
+import { isAdmin } from '@/lib/admin';
 import { geocodeCityState } from '@/lib/geo';
+import { createIssue, quoteUntrusted } from '@/lib/github';
 import { describeOwners, theatersUsingUrl } from '@/lib/theaterUrl';
 
 function serverClient() {
@@ -49,7 +51,10 @@ export async function findSimilarTheaters(name: string, url: string): Promise<Si
   return [...new Map(found.map((t) => [t.id, t])).values()];
 }
 
-type FormState = { success: true; theaterName: string } | { error: string } | null;
+type FormState =
+  | { success: true; theaterName: string; suggested: boolean }
+  | { error: string }
+  | null;
 
 export async function addTheater(_prevState: FormState, formData: FormData): Promise<FormState> {
   const name = (formData.get('name') as string).trim();
@@ -58,8 +63,14 @@ export async function addTheater(_prevState: FormState, formData: FormData): Pro
   const audition_page_url = (formData.get('audition_page_url') as string).trim() || null;
   const notes = (formData.get('notes') as string).trim() || '';
 
-  if (!name || !city || !state) {
-    return { error: 'Name, city, and state are required.' };
+  if (!name || !city || !state || !audition_page_url) {
+    return { error: 'Name, city, state, and audition page URL are required.' };
+  }
+
+  // Honeypot: hidden from people, filled in by form-spamming bots. Report
+  // success so the bot has nothing to retry against.
+  if ((formData.get('website') as string | null)?.trim()) {
+    return { success: true, theaterName: name, suggested: true };
   }
 
   // Null when the city is not in the table. The row is still worth having;
@@ -69,11 +80,14 @@ export async function addTheater(_prevState: FormState, formData: FormData): Pro
   // A similar name is only a warning (two theaters can share one), but a
   // shared audition page is always the same theater twice (#151).
   const sb = serverClient();
-  if (audition_page_url) {
-    const owners = await theatersUsingUrl(sb, audition_page_url);
-    if (owners.length) {
-      return { error: `That URL is already the audition page for ${describeOwners(owners)}.` };
-    }
+  const owners = await theatersUsingUrl(sb, audition_page_url);
+  if (owners.length) {
+    return { error: `That URL is already the audition page for ${describeOwners(owners)}.` };
+  }
+
+  if (!(await isAdmin())) {
+    const error = await suggestTheater({ name, city, state, audition_page_url, notes });
+    return error ? { error } : { success: true, theaterName: name, suggested: true };
   }
 
   const { error } = await sb
@@ -91,5 +105,30 @@ export async function addTheater(_prevState: FormState, formData: FormData): Pro
 
   if (error) return { error: error.message };
 
-  return { success: true, theaterName: name };
+  return { success: true, theaterName: name, suggested: false };
+}
+
+interface Suggestion {
+  name: string;
+  city: string;
+  state: string;
+  audition_page_url: string | null;
+  notes: string;
+}
+
+// Every field is visitor-typed, so each goes in a fenced block; the title is
+// trimmed and kept to one line.
+async function suggestTheater(s: Suggestion): Promise<string | null> {
+  const title = `New theater: ${s.name} (${s.city}, ${s.state})`.replace(/\s+/g, ' ').slice(0, 120);
+  const field = (label: string, value: string | null) =>
+    `**${label}**\n${value ? quoteUntrusted(value) : '_(none)_'}`;
+  const body = [
+    'A visitor suggested this theater for the daily scrape. To accept it, add it from /add-theater while signed in as admin.',
+    field('Name', s.name),
+    field('City', s.city),
+    field('State', s.state),
+    field('Audition page URL', s.audition_page_url),
+    field('Notes', s.notes),
+  ].join('\n\n');
+  return createIssue(title, body, ['backlog', 'new-theater']);
 }
