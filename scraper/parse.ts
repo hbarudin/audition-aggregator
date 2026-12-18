@@ -102,7 +102,10 @@ Return this exact structure:
       "is_paid": true | false | null,
       "non_union_ok": true | false | null,
       "housing": "yes" | "no" | "unknown",
-      "is_expired": true | false
+      "is_expired": true | false,
+      "shows": [
+        { "show_name": string, "performance_dates": string or null, "performance_date_end": "YYYY-MM-DD" or null }
+      ]
     }
   ]
 }
@@ -117,6 +120,7 @@ Field rules:
 - non_union_ok: true if non-union actors can audition (including separate non-equity calls or open calls), false if union/AEA members only, null if not mentioned
 - housing: "yes" if housing is offered, "no" if explicitly not offered, "unknown" if not mentioned
 - A listing with no date is still a listing. If the page names a specific show, season, or audition event but gives no date — because the date sits behind a signup form, an application link, or a linked breakdown — return it with null dates rather than omitting it.
+- shows: only for an audition that casts the roles in several named productions (e.g. "2027 Professional Company auditions for BEAUTIFUL, HAIRSPRAY, ELF"): list each production with its title alone and its own run. Each listed show becomes its own listing titled with that show alone, so any program or season name in show_name is dropped. Therefore NEVER give a shows list to an apprenticeship, internship, youth/teen/pre-show program, ensemble, or other training program, even when it names the shows its members appear in, because its name is what identifies it; put the shows in its performance_dates instead. Also omit shows for a season whose productions are not named. Otherwise omit it or use [].
 - Do NOT return an entry for a page that only describes how auditioning works in general ("submit a headshot and resume", "auditions are by appointment", "we hold EPAs each spring") without naming a specific show, season, or audition event.
 - The content may hold several sources, each marked [SOURCE n: url]: the theater's audition page and audition documents it links to. Return every listing found in any source; a listing that appears in only one source still counts. Merge two entries only when they are clearly the same show or audition event, and then combine what each source says about it (for example, a date that only the document gives).
 - If no auditions are currently listed, return { "auditions": [] }`,
@@ -187,15 +191,16 @@ export function extractAuditions(
   const items = (parsed as { auditions?: unknown })?.auditions;
   if (!Array.isArray(items)) return fail('JSON has no "auditions" array');
 
-  const valid = items
+  const expanded = items.flatMap(expandShows);
+  const valid = expanded
     .map(validateAudition)
     .filter((a): a is ParsedAudition => a !== null);
 
   // Rows the model returned but validation threw out are otherwise invisible:
   // the page would just look like it had fewer listings than it does.
-  const dropped = items.length - valid.length;
+  const dropped = expanded.length - valid.length;
   if (dropped > 0) {
-    console.log(`  → ${label}: dropped ${dropped} of ${items.length} returned listing(s) with neither a show name nor a date`);
+    console.log(`  → ${label}: dropped ${dropped} of ${expanded.length} returned listing(s) with neither a show name nor a date`);
   }
 
   return valid;
@@ -225,6 +230,36 @@ export async function parseAuditions(
   // "unreadable" can safely collapse to "none found" here; the failure itself
   // has already been logged.
   return extractAuditions(response.content, response.stop_reason, theaterName) ?? [];
+}
+
+/**
+ * Fan a season entry out into one entry per show it names. A season audition
+ * stored as one row hides every show but the first behind the ellipsis and
+ * can't be found by searching for the show. Asking the model to return one
+ * entry per show did not work reliably: it kept adding the season entry
+ * alongside the per-show ones, so the same audition was listed twice. It does
+ * reliably list the shows inside the season entry, so the fan-out is done here.
+ * Each show keeps the season's shared fields (dates, pay, union, housing) and
+ * gets its own title and run. Shows without a usable title are ignored; if
+ * none is usable the entry passes through as it was.
+ */
+function expandShows(raw: unknown): unknown[] {
+  if (!raw || typeof raw !== 'object') return [raw];
+  const { shows, ...shared } = raw as Record<string, unknown>;
+  if (!Array.isArray(shows)) return [shared];
+  const named = shows.filter(
+    (s): s is Record<string, unknown> =>
+      !!s && typeof s === 'object' &&
+      typeof (s as Record<string, unknown>).show_name === 'string' &&
+      ((s as Record<string, unknown>).show_name as string).trim() !== ''
+  );
+  if (named.length === 0) return [shared];
+  return named.map((s) => ({
+    ...shared,
+    show_name: s.show_name,
+    performance_dates: s.performance_dates ?? null,
+    performance_date_end: s.performance_date_end ?? null,
+  }));
 }
 
 // Validates and coerces LLM output — never trust raw LLM fields directly.
