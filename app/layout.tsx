@@ -14,13 +14,37 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+const description = "Non-union theater auditions in one place, updated daily";
+
+// Facebook and other link previews need absolute URLs for og:url and og:image.
+// Vercel sets VERCEL_PROJECT_PRODUCTION_URL (custom domain if one is attached)
+// on every deployment; locally we fall back to the dev server.
+const siteUrl = process.env.VERCEL_PROJECT_PRODUCTION_URL
+  ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+  : `http://localhost:${process.env.PORT || 3000}`;
+
 export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl),
   // Each page names itself so tabs, history and screen readers can tell them apart.
   title: {
     template: "%s | Audition Aggregator",
     default: "Audition Aggregator",
   },
-  description: "Non-union theater auditions in one place",
+  description,
+  // The preview image itself comes from app/opengraph-image.tsx.
+  openGraph: {
+    type: "website",
+    siteName: "Audition Aggregator",
+    title: "Audition Aggregator",
+    description,
+    url: "/",
+    locale: "en_US",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Audition Aggregator",
+    description,
+  },
 };
 
 export default function RootLayout({
