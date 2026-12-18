@@ -29,6 +29,24 @@ export interface ParsedAudition {
   is_expired: boolean;
 }
 
+/** One document's text: the audition page itself, or a PDF it links to. */
+export interface Source {
+  url: string;
+  text: string;
+}
+
+/**
+ * Join a theater's sources into the text the parser sees. A lone page is
+ * passed through exactly as before, so the common case sends the same request
+ * it always has; only a page with linked PDFs gets labelled sections.
+ */
+export function formatSources(sources: Source[]): string {
+  if (sources.length === 1) return sources[0].text;
+  return sources
+    .map((s, i) => `[SOURCE ${i + 1}: ${s.url}]\n${s.text}\n[/SOURCE ${i + 1}]`)
+    .join('\n\n');
+}
+
 /**
  * The exact request body for one page, shared by both callers: the immediate
  * path (parseAuditions, used by the repair tooling) and the batched path the
@@ -89,6 +107,7 @@ Field rules:
 - housing: "yes" if housing is offered, "no" if explicitly not offered, "unknown" if not mentioned
 - A listing with no date is still a listing. If the page names a specific show, season, or audition event but gives no date — because the date sits behind a signup form, an application link, or a linked breakdown — return it with null dates rather than omitting it.
 - Do NOT return an entry for a page that only describes how auditioning works in general ("submit a headshot and resume", "auditions are by appointment", "we hold EPAs each spring") without naming a specific show, season, or audition event.
+- The content may hold several sources, each marked [SOURCE n: url]: the theater's audition page and audition documents it links to. Treat them together as one theater's audition information. Return each listing once even if more than one source mentions it, combining what the sources say about it.
 - If no auditions are currently listed, return { "auditions": [] }`,
     messages: [
       {
