@@ -1,5 +1,6 @@
 'use server';
 
+import { revalidatePath } from 'next/cache';
 import { createClient } from '@supabase/supabase-js';
 import { isAdmin } from '@/lib/admin';
 import { geocodeCityState } from '@/lib/geo';
@@ -104,6 +105,9 @@ export async function addTheater(_prevState: FormState, formData: FormData): Pro
     });
 
   if (error) return { error: error.message };
+
+  // /theaters is ISR-cached for an hour; show the new theater now.
+  revalidatePath('/theaters');
 
   return { success: true, theaterName: name, suggested: false };
 }
