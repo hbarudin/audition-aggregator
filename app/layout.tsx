@@ -3,6 +3,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import FeedbackWidget from "@/components/FeedbackWidget";
 import Analytics from "@/components/Analytics";
+import { siteUrl } from "@/lib/site";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -16,12 +17,8 @@ const geistMono = Geist_Mono({
 
 const description = "Theater auditions in one place, updated daily";
 
-// Facebook and other link previews need absolute URLs for og:url and og:image.
-// Vercel sets VERCEL_PROJECT_PRODUCTION_URL (custom domain if one is attached)
-// on every deployment; locally we fall back to the dev server.
-const siteUrl = process.env.VERCEL_PROJECT_PRODUCTION_URL
-  ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
-  : `http://localhost:${process.env.PORT || 3000}`;
+// Facebook and other link previews need absolute URLs for og:url and og:image,
+// which metadataBase supplies.
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),

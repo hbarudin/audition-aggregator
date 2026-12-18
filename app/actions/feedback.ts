@@ -9,10 +9,10 @@ export async function submitFeedback(
   const message = (formData.get('message') as string).trim();
   if (!message) return { success: false, error: 'Message is required.' };
 
-  const error = await createIssue(
+  const result = await createIssue(
     `Feedback: ${message.slice(0, 60)}${message.length > 60 ? '…' : ''}`,
     message,
     ['feedback'],
   );
-  return error ? { success: false, error } : { success: true };
+  return 'error' in result ? { success: false, error: result.error } : { success: true };
 }

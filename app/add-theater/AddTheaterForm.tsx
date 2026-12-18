@@ -5,6 +5,17 @@ import Link from 'next/link';
 import { addTheater, findSimilarTheaters, SimilarTheater } from './actions';
 import { track } from '@/lib/analytics';
 import NewTabNote from '@/components/NewTabNote';
+import type { Suggestion } from '@/lib/suggestion';
+
+/** A suggestion issue opened through its approve link, for an admin to review. */
+export interface Prefill {
+  issueNumber: number;
+  fields?: Suggestion;
+  duplicates?: SimilarTheater[];
+  error?: string;
+}
+
+const ISSUE_URL = 'https://github.com/hbarudin/audition-aggregator/issues/';
 
 const STATES = [
   'AK','AL','AR','AZ','CA','CO','CT','DC','DE','FL','GA','HI','IA','ID','IL',
@@ -15,14 +26,17 @@ const STATES = [
 
 const inputClass = 'w-full rounded-md border border-input px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:border-transparent';
 
-export default function AddTheaterForm({ isAdmin }: { isAdmin: boolean }) {
+export default function AddTheaterForm({ isAdmin, prefill }: { isAdmin: boolean; prefill?: Prefill }) {
   const [formState, action, pending] = useActionState(addTheater, null);
-  const [duplicates, setDuplicates] = useState<SimilarTheater[]>([]);
+  // Dropped once the theater is saved, so the cleared form is a plain one.
+  const [review, setReview] = useState(prefill);
+  const fields = review?.fields;
+  const [duplicates, setDuplicates] = useState<SimilarTheater[]>(prefill?.duplicates ?? []);
   const [confirmed, setConfirmed] = useState(false);
   const [checking, setChecking] = useState(false);
 
-  const [name, setName] = useState('');
-  const [url, setUrl] = useState('');
+  const [name, setName] = useState(fields?.name ?? '');
+  const [url, setUrl] = useState(fields?.audition_page_url ?? '');
   const [formKey, setFormKey] = useState(0);
 
   useEffect(() => {
@@ -32,6 +46,7 @@ export default function AddTheaterForm({ isAdmin }: { isAdmin: boolean }) {
       setUrl('');
       setDuplicates([]);
       setConfirmed(false);
+      setReview(undefined);
       setFormKey((k) => k + 1);
     }
   }, [formState]);
@@ -76,11 +91,22 @@ export default function AddTheaterForm({ isAdmin }: { isAdmin: boolean }) {
               <><span className="font-medium">{formState.theaterName}</span> was added successfully.{' '}</>
             )}
             <Link href="/" className="underline hover:text-success">Go back to the home page</Link>
+            {formState.warning && <p className="mt-2 text-warning">{formState.warning}</p>}
           </div>
         )}
       </div>
 
+      {review && (
+        <div className={`mb-6 rounded-md border px-4 py-3 text-sm ${review.error ? 'border-destructive text-destructive' : 'border-border text-muted-foreground'}`}>
+          {review.error ?? 'Reviewing a visitor’s suggestion. Fix anything that’s off, then add it; the issue closes on save.'}{' '}
+          <a href={`${ISSUE_URL}${review.issueNumber}`} target="_blank" rel="noreferrer" className="underline hover:text-foreground">
+            Issue #{review.issueNumber}<NewTabNote />
+          </a>
+        </div>
+      )}
+
       <form key={formKey} action={action} className="flex flex-col gap-5">
+        {fields && <input type="hidden" name="suggestion" value={review.issueNumber} />}
         {/* Hidden from screen readers, which already announce each field
             as required from its `required` attribute. */}
         <p aria-hidden className="text-xs text-muted-foreground">
@@ -108,13 +134,13 @@ export default function AddTheaterForm({ isAdmin }: { isAdmin: boolean }) {
             <label className="block text-sm font-medium text-foreground/75 mb-1.5" htmlFor="city">
               City <span aria-hidden className="text-destructive">*</span>
             </label>
-            <input id="city" name="city" type="text" required className={inputClass} placeholder="e.g. Chicago" />
+            <input id="city" name="city" type="text" required className={inputClass} placeholder="e.g. Chicago" defaultValue={fields?.city} />
           </div>
           <div className="w-28">
             <label className="block text-sm font-medium text-foreground/75 mb-1.5" htmlFor="state">
               State <span aria-hidden className="text-destructive">*</span>
             </label>
-            <select id="state" name="state" required className={`${inputClass} select-chevron pr-9`}>
+            <select id="state" name="state" required className={`${inputClass} select-chevron pr-9`} defaultValue={fields?.state ?? ''}>
               <option value="">—</option>
               {STATES.map((s) => <option key={s} value={s}>{s}</option>)}
             </select>
@@ -142,7 +168,7 @@ export default function AddTheaterForm({ isAdmin }: { isAdmin: boolean }) {
           <label className="block text-sm font-medium text-foreground/75 mb-1.5" htmlFor="notes">
             Notes
           </label>
-          <textarea id="notes" name="notes" rows={3} className={inputClass} placeholder={isAdmin ? 'e.g. Cloudflare protected, check back manually' : 'e.g. They post auditions under “Get Involved”'} />
+          <textarea id="notes" name="notes" rows={3} className={inputClass} defaultValue={fields?.notes} placeholder={isAdmin ? 'e.g. Cloudflare protected, check back manually' : 'e.g. They post auditions under “Get Involved”'} />
         </div>
 
         {/* Honeypot for form-spamming bots: off-screen, out of the tab order,

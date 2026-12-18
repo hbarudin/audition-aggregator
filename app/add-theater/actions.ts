@@ -3,7 +3,16 @@
 import { createClient } from '@supabase/supabase-js';
 import { isAdmin } from '@/lib/admin';
 import { geocodeCityState } from '@/lib/geo';
-import { createIssue, quoteUntrusted } from '@/lib/github';
+import { closeIssue, createIssue, getIssue, updateIssueBody } from '@/lib/github';
+import { siteUrl } from '@/lib/site';
+import {
+  approveLink,
+  formatSuggestion,
+  parseSuggestionNumber,
+  SUGGESTION_LABEL,
+  suggestionTitle,
+  type Suggestion,
+} from '@/lib/suggestion';
 import { describeOwners, theatersUsingUrl } from '@/lib/theaterUrl';
 
 function serverClient() {
@@ -52,7 +61,7 @@ export async function findSimilarTheaters(name: string, url: string): Promise<Si
 }
 
 type FormState =
-  | { success: true; theaterName: string; suggested: boolean }
+  | { success: true; theaterName: string; suggested: boolean; warning?: string }
   | { error: string }
   | null;
 
@@ -60,7 +69,7 @@ export async function addTheater(_prevState: FormState, formData: FormData): Pro
   const name = (formData.get('name') as string).trim();
   const city = (formData.get('city') as string).trim();
   const state = (formData.get('state') as string).trim();
-  const audition_page_url = (formData.get('audition_page_url') as string).trim() || null;
+  const audition_page_url = (formData.get('audition_page_url') as string).trim();
   const notes = (formData.get('notes') as string).trim() || '';
 
   if (!name || !city || !state || !audition_page_url) {
@@ -105,30 +114,37 @@ export async function addTheater(_prevState: FormState, formData: FormData): Pro
 
   if (error) return { error: error.message };
 
+  // Added from a suggestion's approve link: close the issue it came from.
+  const issueNumber = parseSuggestionNumber(formData.get('suggestion'));
+  if (issueNumber) {
+    const warning = await closeSuggestion(issueNumber, name);
+    if (warning) return { success: true, theaterName: name, suggested: false, warning };
+  }
+
   return { success: true, theaterName: name, suggested: false };
 }
 
-interface Suggestion {
-  name: string;
-  city: string;
-  state: string;
-  audition_page_url: string | null;
-  notes: string;
+// Only ever closes an open suggestion issue, so a mistyped or stale number
+// can't close an unrelated one.
+async function closeSuggestion(issueNumber: number, name: string): Promise<string | null> {
+  const issue = await getIssue(issueNumber);
+  if (!issue || !issue.labels.includes(SUGGESTION_LABEL)) {
+    return `Couldn't find suggestion #${issueNumber} to close; close it by hand.`;
+  }
+  if (issue.state === 'closed') return null;
+  const error = await closeIssue(
+    issueNumber,
+    `Approved and added as “${name}” (active), so it's in the next daily scrape.`
+  );
+  return error ? `Couldn't close suggestion #${issueNumber} (${error}); close it by hand.` : null;
 }
 
-// Every field is visitor-typed, so each goes in a fenced block; the title is
-// trimmed and kept to one line.
+// The approve link needs the issue's own number, so it is added once the
+// issue exists. If that edit fails the suggestion is still filed; it can be
+// approved through /add-theater?suggestion=N by hand.
 async function suggestTheater(s: Suggestion): Promise<string | null> {
-  const title = `New theater: ${s.name} (${s.city}, ${s.state})`.replace(/\s+/g, ' ').slice(0, 120);
-  const field = (label: string, value: string | null) =>
-    `**${label}**\n${value ? quoteUntrusted(value) : '_(none)_'}`;
-  const body = [
-    'A visitor suggested this theater for the daily scrape. To accept it, add it from /add-theater while signed in as admin.',
-    field('Name', s.name),
-    field('City', s.city),
-    field('State', s.state),
-    field('Audition page URL', s.audition_page_url),
-    field('Notes', s.notes),
-  ].join('\n\n');
-  return createIssue(title, body, ['backlog', 'new-theater']);
+  const created = await createIssue(suggestionTitle(s), formatSuggestion(s), ['backlog', SUGGESTION_LABEL]);
+  if ('error' in created) return created.error;
+  await updateIssueBody(created.number, `${formatSuggestion(s)}\n\n${approveLink(created.number, siteUrl)}`);
+  return null;
 }
