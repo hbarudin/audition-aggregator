@@ -14,7 +14,7 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
-const description = "Non-union theater auditions in one place, updated daily";
+const description = "Theater auditions in one place, updated daily";
 
 // Facebook and other link previews need absolute URLs for og:url and og:image.
 // Vercel sets VERCEL_PROJECT_PRODUCTION_URL (custom domain if one is attached)

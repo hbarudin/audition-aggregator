@@ -2,7 +2,7 @@ import { ImageResponse } from 'next/og';
 
 // The card Facebook, iMessage, Slack etc. show when someone shares the site.
 // 1200x630 is the size Facebook recommends for link previews.
-export const alt = 'Audition Aggregator: non-union theater auditions in one place';
+export const alt = 'Audition Aggregator: theater auditions in one place';
 export const size = { width: 1200, height: 630 };
 export const contentType = 'image/png';
 
@@ -43,7 +43,7 @@ export default function OpengraphImage() {
             Audition Aggregator
           </div>
           <div style={{ fontSize: 38, color: '#d4d4d4', lineHeight: 1.3 }}>
-            Non-union theater auditions in one place, updated daily
+            Theater auditions in one place, updated daily
           </div>
         </div>
       </div>

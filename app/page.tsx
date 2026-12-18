@@ -29,7 +29,7 @@ export default async function Home({
         <div className="min-w-0">
           <h1 className="text-2xl font-bold tracking-tight">Audition Aggregator</h1>
           <p className="text-muted-foreground text-sm mt-1">
-            Non-union theater auditions, updated daily
+            Theater auditions, updated daily
             {lastScrape && <UpdatedAgo iso={lastScrape} />}
           </p>
         </div>
