@@ -4,6 +4,7 @@ import { Theater } from '../lib/types';
 import { describeUsage, extractAuditions, getParseClient } from './parse';
 import { closeIssue, commentOnIssue, fetchOpenScraperIssues } from './github';
 import { fromCustomId, toCustomId } from './fingerprint';
+import { recordRunCost } from './runs';
 
 /**
  * The daily scrape's parse step runs through the Message Batches API, which
@@ -187,6 +188,12 @@ export async function collectBatch(
       continue;
     }
 
+    // Counted before any result is discarded: a succeeded request is billed
+    // whether or not we end up using its answer.
+    const message = result.result.message;
+    summary.inputTokens += message.usage.input_tokens;
+    summary.outputTokens += message.usage.output_tokens;
+
     if (!theater) {
       console.log(`  → ${theaterId}: theater no longer exists; discarding result`);
       summary.skipped++;
@@ -198,9 +205,6 @@ export async function collectBatch(
       continue;
     }
 
-    const message = result.result.message;
-    summary.inputTokens += message.usage.input_tokens;
-    summary.outputTokens += message.usage.output_tokens;
     const usage = describeUsage(message.usage, message.stop_reason);
     const auditions = extractAuditions(message.content, message.stop_reason, name);
 
@@ -271,6 +275,7 @@ export async function collectBatch(
   }
 
   await resolveBatch(sb, batchId, 'collected', summary);
+  await recordRunCost(sb, batchId, summary.inputTokens, summary.outputTokens);
 
   return summary;
 }

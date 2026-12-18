@@ -2,6 +2,13 @@ import Anthropic from '@anthropic-ai/sdk';
 
 export const PARSE_MODEL = 'claude-haiku-4-5-20251001';
 
+// List price for PARSE_MODEL in USD per million tokens, used only to estimate
+// what a run cost (scraper/runs.ts). Kept beside the model so a model change
+// updates the estimate in the same edit. The daily scrape goes through the
+// Message Batches API, which bills half of this.
+export const PARSE_PRICE_PER_MTOK = { input: 1, output: 5 };
+export const BATCH_DISCOUNT = 0.5;
+
 // A ceiling, not a reservation, so headroom is free. It needs to be generous
 // because the failure is all-or-nothing rather than partial: a response cut
 // mid-object leaves unbalanced JSON, JSON.parse throws, and none of the

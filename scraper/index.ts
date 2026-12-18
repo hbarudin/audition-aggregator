@@ -7,6 +7,7 @@ import { fetchPage, PAGE_NOT_FOUND_RE } from './fetch';
 import { Source, buildParseRequest, formatSources } from './parse';
 import { fetchLinkedPdfs } from './linked-pdfs';
 import { fingerprint, reparseReason } from './fingerprint';
+import { estimateCostUsd, recordRun } from './runs';
 import {
   ParseRequest,
   cancelBatch,
@@ -74,7 +75,7 @@ async function resolveOwedBatches(): Promise<void> {
     if (await hasEnded(batch.id)) {
       const summary = await collectBatch(supabase, batch.id);
       console.log(
-        `  → Collected: ${summary.auditions} audition(s) across ${summary.theatersWritten} theater(s), ${summary.failed} failed, ${summary.skipped} skipped, ${summary.unreadable} unreadable, ${summary.issuesClosed} issue(s) closed\n`
+        `  → Collected: ${summary.auditions} audition(s) across ${summary.theatersWritten} theater(s), ${summary.failed} failed, ${summary.skipped} skipped, ${summary.unreadable} unreadable, ${summary.issuesClosed} issue(s) closed, ≈ $${estimateCostUsd(summary.inputTokens, summary.outputTokens).toFixed(2)}\n`
       );
     } else {
       console.log(`  → Still processing; cancelling in favour of this run's fresher pages`);
@@ -231,9 +232,17 @@ async function main() {
 
   console.log(`Fetching ${theaters.length} theater pages...\n`);
   const { requests, fetchFailed, deactivated, unchanged } = await fetchAll(theaters as Theater[], openIssues);
+  const run = {
+    theaters: theaters.length,
+    unchanged,
+    queued: requests.length,
+    fetchFailed,
+    deactivated,
+  };
   const unchangedLine = `Unchanged:   ${unchanged} (skipped, not sent to Claude)`;
 
   if (requests.length === 0) {
+    await recordRun(supabase, { ...run, batchId: null });
     console.log(`\nNothing to parse; no batch submitted.`);
     console.log(`Theaters:    ${theaters.length}`);
     console.log(unchangedLine);
@@ -244,6 +253,8 @@ async function main() {
 
   console.log(`\nSubmitting ${requests.length} page(s) as one batch...`);
   const batchId = await submitBatch(supabase, requests);
+  // Before any collect, which fills in this row's cost by batch id.
+  await recordRun(supabase, { ...run, batchId });
   console.log(`Batch ${batchId} submitted. Waiting for results.\n`);
 
   const ended = await pollUntilEnded(batchId);
@@ -277,7 +288,8 @@ async function main() {
   console.log(`Recovered:   ${summary.issuesClosed} broken-page issue(s) closed`);
   console.log(
     `Tokens:      ${summary.inputTokens.toLocaleString('en-US')} in / ` +
-      `${summary.outputTokens.toLocaleString('en-US')} out`
+      `${summary.outputTokens.toLocaleString('en-US')} out ` +
+      `(≈ $${estimateCostUsd(summary.inputTokens, summary.outputTokens).toFixed(2)} batched)`
   );
 }
 

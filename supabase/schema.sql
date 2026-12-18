@@ -120,3 +120,37 @@ alter table scrape_batches enable row level security;
 
 grant select, insert, update on table scrape_batches to service_role;
 
+-- ---------------------------------------------------------------------------
+-- Added 2026-12-18 (issue #190).
+-- Runnable slice for an existing database: migration-2026-12-18-scrape-runs.sql
+--
+-- One row per daily scrape run: what it did and what it cost. Before this the
+-- only record was a log line in each Actions run, deleted after 90 days, and
+-- the cost estimate drifted ~35% unnoticed. Written by scraper/runs.ts when the
+-- batch is submitted; the cost columns are filled in when the batch is
+-- collected, which can be the next day's run.
+create table scrape_runs (
+  id            uuid primary key default gen_random_uuid(),
+  started_at    timestamptz not null default now(),
+
+  theaters      integer not null,
+  unchanged     integer not null,     -- skipped as unchanged (#185)
+  queued        integer not null,
+  fetch_failed  integer not null,
+  deactivated   integer not null,
+
+  -- Not a foreign key: a failed scrape_batches insert must not also lose
+  -- this row.
+  batch_id      text,
+  parse_model   text,
+  input_tokens  integer,
+  output_tokens integer,
+  est_cost_usd  numeric(10, 4),
+  collected_at  timestamptz
+);
+
+create index scrape_runs_batch_id_idx on scrape_runs(batch_id);
+
+alter table scrape_runs enable row level security;
+
+grant select, insert, update on table scrape_runs to service_role;
