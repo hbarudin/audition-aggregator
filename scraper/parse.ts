@@ -115,6 +115,7 @@ Field rules:
 - audition_date_start: the earliest audition date as an ISO 8601 date (YYYY-MM-DD), or null if not determinable (e.g. "TBD", "ongoing", no date given)
 - audition_date_end: the latest/last audition date as an ISO 8601 date (YYYY-MM-DD); same as audition_date_start for single-day auditions; null if not determinable
 - performance_date_end: the last day of the production/season run as an ISO 8601 date (YYYY-MM-DD), inferred from performance_dates; null if not determinable. If performance_dates names a month or season without a day (e.g. "August 2026", "Summer 2026"), use the last day of that month or season. Only omit the year if the text genuinely gives no way to infer it.
+- Dates written without a year, for every YYYY-MM-DD field: if the content gives the year elsewhere (a season name like "2026–27 Season", a nearby date with a year), use it. Otherwise, if the date names a weekday (e.g. "Sunday, November 22"), use the year closest to today in which that date falls on that weekday. Otherwise use the year that puts the date closest to today; a date that has already passed this year stays this year rather than moving to last year or next year.
 - is_expired: true if ALL audition dates are before today's date
 - is_paid: true if any compensation is mentioned, false if explicitly volunteer/unpaid, null if unknown
 - non_union_ok: true if non-union actors can audition (including separate non-equity calls or open calls), false if union/AEA members only, null if not mentioned
@@ -193,7 +194,7 @@ export function extractAuditions(
 
   const expanded = items.flatMap(expandShows);
   const valid = expanded
-    .map(validateAudition)
+    .map((a) => validateAudition(a, label))
     .filter((a): a is ParsedAudition => a !== null);
 
   // Rows the model returned but validation threw out are otherwise invisible:
@@ -263,7 +264,7 @@ function expandShows(raw: unknown): unknown[] {
 }
 
 // Validates and coerces LLM output — never trust raw LLM fields directly.
-function validateAudition(raw: unknown): ParsedAudition | null {
+function validateAudition(raw: unknown, label: string): ParsedAudition | null {
   if (!raw || typeof raw !== 'object') return null;
   const a = raw as Record<string, unknown>;
 
@@ -301,5 +302,40 @@ function validateAudition(raw: unknown): ParsedAudition | null {
     row.audition_date_end !== null;
   if (!named && !dated) return null;
 
+  const mismatch = weekdayMismatch(row.audition_dates, row.audition_date_start);
+  if (mismatch) {
+    console.log(`  → ${label}: "${row.show_name ?? '(untitled)'}" ${mismatch}; the year may be wrong`);
+  }
+
   return row;
+}
+
+const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+// Full names and the usual abbreviations, in WEEKDAYS order.
+const WEEKDAY_PATTERNS = [
+  /\bsun(day)?\b/i,
+  /\bmon(day)?\b/i,
+  /\btue(s|sday)?\b/i,
+  /\bwed(s|nesday)?\b/i,
+  /\bthu(r|rs|rsday)?\b/i,
+  /\bfri(day)?\b/i,
+  /\bsat(urday)?\b/i,
+];
+
+/**
+ * The model has to supply the year for dates written without one, and has
+ * got it wrong (#186): "Sunday, November 22" came back as 2025-11-22, a
+ * Saturday, which sent a current listing to /past. When the text names
+ * weekdays and no year, the start date should fall on one of them. A mismatch
+ * is logged rather than corrected: weekday names also turn up for other
+ * reasons ("callbacks Saturday"), so the check can't be sure enough to move a
+ * date on its own.
+ */
+export function weekdayMismatch(text: string | null, isoStart: string | null): string | null {
+  if (!text || !isoStart || /\b(19|20)\d{2}\b/.test(text)) return null;
+  const named = WEEKDAYS.filter((_, i) => WEEKDAY_PATTERNS[i].test(text));
+  if (named.length === 0) return null;
+  const actual = WEEKDAYS[new Date(`${isoStart}T00:00:00Z`).getUTCDay()];
+  if (named.includes(actual)) return null;
+  return `audition_date_start ${isoStart} is a ${actual}, but audition_dates ("${text}") names ${named.join(', ')}`;
 }
