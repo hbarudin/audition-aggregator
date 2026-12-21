@@ -5,7 +5,19 @@ const TIMEOUT_MS = 10_000;
 // dead ends. Waiting the full scrape timeout on each one makes a triage batch
 // take minutes per theater, so callers can ask for a shorter one.
 
-const USER_AGENT = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36';
+/**
+ * Says what we are rather than claiming to be Chrome (#182). Measured across
+ * all 428 theaters on 2026-12-21 against the old Chrome 125 string: 36 pages
+ * became readable and 2 stopped. Each shape tried matters:
+ * - Claiming to be Chrome without behaving like it at the connection level
+ *   is what many sites refuse (403s), and Hillbarn resets the connection.
+ * - "(compatible; …)", the usual crawler shape, is also reset by Hillbarn.
+ * - A bare "Mozilla/5.0" is refused by ~50 sites (Goodman, Alliance, …).
+ * - Moonlight and Middlesex County refuse anything that names a scraper.
+ *   They are choosing not to be scraped, so we don't work around it.
+ * Shared by the repair tools so they see what the scrape sees.
+ */
+export const USER_AGENT = 'Mozilla/5.0 AuditionAggregator/1.0 (+https://audition-aggregator.com)';
 // Generous safety valve, not a budget: a 21k-char page is only ~6k input
 // tokens against the model's 200k context, and the median theater page is
 // under 3k chars. The previous 8k cap silently discarded most of the longer

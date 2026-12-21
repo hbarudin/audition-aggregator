@@ -5,7 +5,7 @@ import { createClient } from '@supabase/supabase-js';
 import * as fs from 'fs';
 import * as path from 'path';
 import { Theater } from '../../lib/types';
-import { fetchPage } from '../../scraper/fetch';
+import { fetchPage, USER_AGENT } from '../../scraper/fetch';
 import { parseAuditions, getParseClient, PARSE_MODEL } from '../../scraper/parse';
 import { SOFT_404_RE, AUDITION_WORD_RE } from '../../lib/repair/page-signals';
 
@@ -259,8 +259,7 @@ async function getHtml(url: string): Promise<string | null> {
   try {
     const res = await fetch(url, {
       headers: {
-        'User-Agent':
-          'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36',
+        'User-Agent': USER_AGENT,
       },
       signal: AbortSignal.timeout(PROBE_TIMEOUT_MS),
     });

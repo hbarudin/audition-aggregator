@@ -1,4 +1,4 @@
-import { fetchPage } from '../../scraper/fetch';
+import { fetchPage, USER_AGENT } from '../../scraper/fetch';
 import { parseAuditions } from '../../scraper/parse';
 import { AUDITION_WORD_RE, SOFT_404_RE } from '../../lib/repair/page-signals';
 
@@ -45,7 +45,6 @@ const MAX_PARSE_CANDIDATES = 3; // each parse is an LLM call; cap the spend per 
 const MAX_PROBES = 45;          // politeness ceiling per theater
 const MAX_HUB_HOPS = 4;         // second-hop pages to crawl for buried audition links
 
-const USER_AGENT = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36';
 
 function sleep(ms: number) {
   return new Promise((r) => setTimeout(r, ms));
