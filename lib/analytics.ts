@@ -20,6 +20,7 @@ type Events = {
   // and GA already reports visitors' approximate location on its own.
   location_set: { radius: number };
   feedback_submit: Record<string, never>;
+  tip_click: Record<string, never>;
   theater_suggest: Record<string, never>;
 };
 
