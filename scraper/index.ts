@@ -6,6 +6,7 @@ import { Theater } from '../lib/types';
 import { fetchPage, PAGE_NOT_FOUND_RE } from './fetch';
 import { Source, buildParseRequest, formatSources } from './parse';
 import { fetchLinkedPdfs } from './linked-pdfs';
+import { fetchLinkedPages } from './linked-pages';
 import { fingerprint, reparseReason } from './fingerprint';
 import { estimateCostUsd, recordRun } from './runs';
 import {
@@ -139,7 +140,7 @@ async function fetchAll(theaters: Theater[], openIssues: Set<string>): Promise<F
 
     try {
       const url = theater.audition_page_url!;
-      const { text: pageText, status, html } = await fetchPage(url);
+      const { text: pageText, status, html, finalUrl } = await fetchPage(url);
 
       if (status === 404) {
         if (await deactivateTheater(theater, `HTTP 404 — page does not exist`, openIssues)) deactivated++;
@@ -150,9 +151,12 @@ async function fetchAll(theaters: Theater[], openIssues: Set<string>): Promise<F
       } else {
         // Only after the page itself has passed the 404 checks: a dead page's
         // leftover links are not worth downloading.
+        // Links resolve against where redirects ended up, not the stored url.
+        const base = finalUrl ?? url;
         const sources: Source[] = [
           { url, text: pageText },
-          ...(html ? await fetchLinkedPdfs(html, url) : []),
+          ...(html ? await fetchLinkedPdfs(html, base) : []),
+          ...(html ? await fetchLinkedPages(html, base) : []),
         ];
         const text = formatSources(sources);
         const hash = fingerprint(text, theater.name, url);
@@ -171,9 +175,9 @@ async function fetchAll(theaters: Theater[], openIssues: Set<string>): Promise<F
             hash,
             params: buildParseRequest(text, theater.name),
           });
-          const pdfs = sources.length - 1;
+          const linked = sources.length - 1;
           console.log(
-            `  → Queued for parsing (${text.length} chars${pdfs ? `, incl. ${pdfs} linked PDF(s)` : ''}; ${reason ?? 're-stamp failed'})`
+            `  → Queued for parsing (${text.length} chars${linked ? `, incl. ${linked} linked PDF(s)/page(s)` : ''}; ${reason ?? 're-stamp failed'})`
           );
         }
       }

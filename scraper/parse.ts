@@ -36,7 +36,7 @@ export interface ParsedAudition {
   is_expired: boolean;
 }
 
-/** One document's text: the audition page itself, or a PDF it links to. */
+/** One document's text: the audition page itself, or a PDF or detail page it links to. */
 export interface Source {
   url: string;
   text: string;
@@ -45,7 +45,8 @@ export interface Source {
 /**
  * Join a theater's sources into the text the parser sees. A lone page is
  * passed through exactly as before, so the common case sends the same request
- * it always has; only a page with linked PDFs gets labelled sections.
+ * it always has; only a page with linked PDFs or detail pages gets labelled
+ * sections.
  */
 export function formatSources(sources: Source[]): string {
   if (sources.length === 1) return sources[0].text;
