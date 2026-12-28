@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import Link from 'next/link';
 import { Theater } from '@/lib/types';
 import { track } from '@/lib/analytics';
 import NewTabNote from '@/components/NewTabNote';
@@ -77,7 +78,15 @@ export default function SearchableTheaterList({ theaters }: Props) {
       </p>
 
       {filtered.length === 0 ? (
-        <p className="mt-16 text-center text-muted-foreground">No theaters match &ldquo;{debouncedQuery}&rdquo;</p>
+        <div className="mt-16 text-center text-muted-foreground">
+          <p>No theaters match &ldquo;{debouncedQuery}&rdquo;</p>
+          <p className="mt-2 text-sm">
+            Know one we&rsquo;re missing?{' '}
+            <Link href="/add-theater" className="text-link hover:underline">
+              Add a theater
+            </Link>
+          </p>
+        </div>
       ) : (
         <div className="space-y-10">
           {states.map((state) => (
