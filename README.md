@@ -5,6 +5,8 @@ Collects open audition listings from regional theater websites into one searchab
 A scheduled scraper fetches each theater's audition page, hands the text to Claude for
 structured parsing, and writes the results to Supabase. The Next.js app reads from there.
 
+New to the codebase? Start with [`docs/architecture.md`](docs/architecture.md).
+
 ## Stack
 
 Next.js 16 (App Router, Turbopack) · React 19 · TypeScript · Tailwind CSS 4 · Supabase · Claude API

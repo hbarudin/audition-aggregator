@@ -1,0 +1,1269 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Audition Aggregator Lectures</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+  /* Direction: backstage lecture hall. A black-box stage for the chrome, a rose "spotlight" accent with a lilac wash,
+     wide heavy display type, oversized cue numerals. One lecture per screen; labs are the hands-on moments. */
+  :root {
+    --bg: #f6f2f2; --surface: #ffffff; --surface-2: #efe7e9; --ink: #141114; --ink-2: #5c5257; --line: #e0d4d8;
+    --spot: #ff7fab; --spot-ink: #b3245c; --spot-soft: #ffe3ee;
+    --lilac: #8f6ee0; --lilac-soft: #ece5ff;
+    --paid: #d6361f; --paid-soft: #fde1db;
+    --keep: #137a4f; --keep-soft: #d7f1e4;
+    --stage: #0e0d10; --stage-2: #1b1a1f; --stage-ink: #f4f1ea; --stage-dim: #a8a39a; --stage-line: #34323a;
+    --display: "Archivo", "Helvetica Neue", Arial, sans-serif;
+    --sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+    --mono: "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #121114; --surface: #1b1a1f; --surface-2: #26242b; --ink: #f2efe8; --ink-2: #aaa59c; --line: #34323a;
+      --spot: #ff8fb6; --spot-ink: #ffa3c4; --spot-soft: #3a1626;
+      --lilac: #b9a2ff; --lilac-soft: #2a2340;
+      --paid: #ff6a4d; --paid-soft: #3d1a14; --keep: #4fd29a; --keep-soft: #15332a;
+      --stage: #08080a; --stage-2: #151418;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #121114; --surface: #1b1a1f; --surface-2: #26242b; --ink: #f2efe8; --ink-2: #aaa59c; --line: #34323a;
+    --spot: #ff8fb6; --spot-ink: #ffa3c4; --spot-soft: #3a1626;
+    --lilac: #b9a2ff; --lilac-soft: #2a2340;
+    --paid: #ff6a4d; --paid-soft: #3d1a14; --keep: #4fd29a; --keep-soft: #15332a;
+    --stage: #08080a; --stage-2: #151418;
+    color-scheme: dark;
+  }
+
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15.5px/1.62 var(--sans); }
+  a { color: inherit; text-decoration-color: var(--spot); text-decoration-thickness: 2px; text-underline-offset: 3px; }
+  :focus-visible { outline: 3px solid var(--spot); outline-offset: 2px; border-radius: 4px; }
+  [hidden] { display: none !important; }
+  button, input, select, textarea { font: inherit; color: inherit; }
+
+  /* ---------- TOP BAR ---------- */
+  .topbar { position: sticky; top: 0; z-index: 20; background: var(--stage); color: var(--stage-ink); border-bottom: 1px solid var(--stage-line); }
+  .topbar-in { max-width: 1240px; margin: 0 auto; padding: 10px 20px; display: flex; align-items: center; gap: 16px; }
+  .course { font: 800 13px var(--mono); letter-spacing: .1em; color: var(--spot); white-space: nowrap; }
+  .now { font: 700 14px var(--display); font-stretch: 105%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 1; }
+  .score { font: 600 12px var(--mono); color: var(--stage-dim); white-space: nowrap; }
+  .score b { color: var(--stage-ink); }
+  .progress { height: 4px; background: var(--stage-line); }
+  .progress i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--spot), var(--lilac)); transition: width .3s; }
+  .pills { display: none; overflow-x: auto; gap: 6px; padding: 8px 20px 10px; background: var(--stage); scrollbar-width: none; }
+  .pills a { flex: none; text-decoration: none; font: 700 12px var(--mono); color: var(--stage-dim); border: 1px solid var(--stage-line); border-radius: 99px; padding: 4px 11px; }
+  .pills a[aria-current="page"] { background: var(--spot); color: #111; border-color: var(--spot); }
+  .pills a.done { color: var(--stage-ink); }
+
+  /* ---------- LAYOUT ---------- */
+  .wrap { max-width: 1240px; margin: 0 auto; padding: 0 20px 96px; display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 52px; }
+  @media (max-width: 920px) { .wrap { grid-template-columns: minmax(0, 1fr); gap: 0; } nav.toc { display: none; } .pills { display: flex; } }
+  main { min-width: 0; }
+  nav.toc { position: sticky; top: 72px; align-self: start; padding-top: 40px; }
+  nav.toc b { display: block; font: 700 11px var(--mono); text-transform: uppercase; letter-spacing: .14em; color: var(--ink-2); margin-bottom: 12px; }
+  nav.toc ol { list-style: none; margin: 0; padding: 0; border-left: 2px solid var(--line); }
+  nav.toc a { display: grid; grid-template-columns: 26px minmax(0, 1fr); text-decoration: none; color: var(--ink-2); font-size: 13.5px; font-weight: 500; padding: 5px 12px; margin-left: -2px; border-left: 2px solid transparent; line-height: 1.35; }
+  nav.toc a span:first-child { font: 600 11px var(--mono); padding-top: 2px; }
+  nav.toc a:hover { color: var(--ink); }
+  nav.toc a.done { color: var(--ink); }
+  nav.toc a[aria-current="page"] { color: var(--spot-ink); border-left-color: var(--spot); font-weight: 700; }
+  .kbd-hint { margin-top: 18px; font-size: 12px; color: var(--ink-2); }
+  kbd { font: 600 11px var(--mono); border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 5px; padding: 1px 5px; background: var(--surface); }
+
+  /* ---------- HERO (syllabus only) ---------- */
+  .hero {
+    margin: 0 -20px; padding: 52px 20px 40px;
+    background:
+      radial-gradient(ellipse 55% 75% at 80% 0%, rgba(255, 127, 171, .34), rgba(255, 127, 171, 0) 70%),
+      radial-gradient(ellipse 40% 60% at 5% 110%, rgba(178, 140, 255, .24), rgba(178, 140, 255, 0) 70%),
+      var(--stage);
+    color: var(--stage-ink); border-bottom: 6px solid var(--spot);
+  }
+  @media (min-width: 921px) { .hero { margin: 0; border-radius: 0 0 22px 22px; padding: 48px 36px 36px; } }
+  .kicker { font: 600 12px var(--mono); letter-spacing: .18em; text-transform: uppercase; color: var(--spot); display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+  .kicker i { display: inline-block; width: 36px; height: 2px; background: var(--spot); }
+  h1 { font-family: var(--display); font-weight: 900; font-stretch: 112%; font-size: clamp(40px, 7vw, 86px); line-height: .9; letter-spacing: -.035em; text-transform: uppercase; margin: 18px 0 22px; text-wrap: balance; }
+  h1 em { font-style: normal; color: var(--spot); }
+  .lede { font-size: clamp(16px, 2vw, 18.5px); line-height: 1.55; color: #d9d4ca; max-width: 62ch; margin: 0; }
+  .lede b { color: var(--stage-ink); }
+  .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: 34px; border-top: 1px solid var(--stage-line); }
+  @media (max-width: 720px) { .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .stat { padding: 16px 16px 4px 0; }
+  .stat + .stat { padding-left: 16px; border-left: 1px solid var(--stage-line); }
+  @media (max-width: 720px) { .stat:nth-child(3) { border-left: 0; padding-left: 0; } }
+  .stat b { display: block; font: 900 clamp(28px, 4vw, 42px)/1 var(--display); font-stretch: 105%; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+  .stat span { font-size: 13px; color: var(--stage-dim); }
+
+  /* ---------- MAP ---------- */
+  .map { background: var(--stage-2); border: 1px solid var(--stage-line); border-radius: 18px; padding: 12px; overflow-x: auto; margin: 18px 0 0; }
+  .map svg { display: block; width: 100%; min-width: 700px; height: auto; }
+  .map text { font-family: var(--sans); fill: var(--stage-ink); font-size: 13px; pointer-events: none; }
+  .map .t { font-family: var(--display); font-weight: 800; font-size: 15px; }
+  .map .s { fill: var(--stage-dim); font-size: 11.5px; }
+  .map .m { font-family: var(--mono); fill: var(--stage-dim); font-size: 11px; }
+  .map .box { fill: #232129; stroke: var(--stage-line); stroke-width: 1.2; transition: stroke .2s, fill .2s; }
+  .map .hot .box { fill: #2e1822; stroke: var(--spot); stroke-width: 2; }
+  .map .paid .box { fill: #2e1612; stroke: var(--paid); stroke-width: 2; }
+  .map .db .box { fill: #1b1f24; stroke: #6b7b8f; stroke-width: 1.5; }
+  .map .edge { fill: none; stroke: #77726a; stroke-width: 1.6; transition: opacity .2s; }
+  .map .edge.paid { stroke: var(--paid); stroke-width: 2.2; }
+  .map .edge.spot { stroke: var(--spot); stroke-width: 2.2; }
+  .map .arrow { fill: #77726a; } .map .arrow.paid { fill: var(--paid); } .map .arrow.spot { fill: var(--spot); }
+  .map .lbl { fill: var(--stage-dim); font: 600 10.5px var(--mono); letter-spacing: .04em; text-transform: uppercase; }
+  .map .lbl.paid { fill: var(--paid); } .map .lbl.spot { fill: var(--spot); }
+  .map g.node { cursor: pointer; transition: opacity .2s; }
+  .map g.node:hover .box, .map g.node:focus .box { stroke: var(--lilac); stroke-width: 2.4; }
+  .map g.node:focus { outline: none; }
+  .map g.node.sel .box { stroke: var(--lilac); stroke-width: 3; }
+  .map .dim { opacity: .18; }
+  .map .lit .box { stroke: var(--spot); stroke-width: 3; fill: #3a1a2a; }
+  .legend { display: flex; flex-wrap: wrap; gap: 18px; font-size: 12px; color: var(--stage-dim); margin-top: 10px; }
+  .legend i { display: inline-block; width: 18px; height: 3px; vertical-align: middle; margin-right: 6px; border-radius: 2px; }
+  .node-info { margin-top: 12px; background: var(--stage-2); border: 1px solid var(--stage-line); border-radius: 14px; padding: 14px 16px; color: #d9d4ca; min-height: 76px; }
+  .node-info b { display: block; color: var(--spot); font: 800 16px var(--display); margin-bottom: 2px; }
+
+  /* ---------- LECTURE HEAD ---------- */
+  .part { padding-top: 40px; animation: in .35s ease both; }
+  @keyframes in { from { opacity: .4; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  @media (prefers-reduced-motion: reduce) { .part { animation: none; } .progress i { transition: none; } }
+  .lec-eyebrow { font: 700 12px var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--spot-ink); }
+  .cue { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 22px; align-items: end; margin: 8px 0 20px; padding-bottom: 14px; border-bottom: 3px solid var(--ink); }
+  .cue .n { grid-row: span 2; font: 900 clamp(64px, 9vw, 108px)/.8 var(--display); font-stretch: 115%; letter-spacing: -.05em; color: transparent; -webkit-text-stroke: 2px var(--ink); font-variant-numeric: tabular-nums; }
+  .cue .file { font: 600 11.5px var(--mono); color: var(--spot-ink); }
+  h2 { font: 850 clamp(26px, 3.8vw, 40px)/1.02 var(--display); font-stretch: 108%; letter-spacing: -.025em; margin: 0; text-transform: uppercase; text-wrap: balance; }
+  h3 { font: 800 19px/1.2 var(--display); font-stretch: 104%; letter-spacing: -.01em; margin: 34px 0 10px; }
+  p, li { max-width: 70ch; }
+  p { margin: 10px 0; }
+  ul, ol { padding-left: 20px; }
+  li { margin: 5px 0; }
+  li::marker { color: var(--spot-ink); font-weight: 700; }
+  .big { font-size: 18px; line-height: 1.55; }
+  .objectives { border: 2px solid var(--lilac); background: var(--lilac-soft); border-radius: 16px; padding: 14px 18px; margin: 18px 0 8px; max-width: 760px; }
+  .objectives b { display: block; font: 800 11.5px var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--lilac); margin-bottom: 4px; }
+  .objectives ul { margin: 0; }
+  .objectives li::marker { content: "✓  "; color: var(--lilac); }
+
+  code { font: 12.5px var(--mono); background: var(--surface-2); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+  pre { font: 12.5px/1.6 var(--mono); background: var(--stage); color: var(--stage-ink); border-radius: 12px; padding: 16px 18px; overflow-x: auto; margin: 14px 0; border: 1px solid var(--stage-line); }
+  pre code { background: none; padding: 0; color: inherit; }
+  pre .c { color: #8d877d; }
+
+  .note { border-left: 0; border: 2px solid var(--ink); background: var(--surface); border-radius: 14px; overflow: hidden; margin: 20px 0; max-width: 76ch; }
+  .note > b { display: block; padding: 7px 14px; font: 800 12px var(--mono); letter-spacing: .12em; text-transform: uppercase; background: var(--ink); color: var(--bg); }
+  .note > p { margin: 0; padding: 12px 14px; }
+  .note.prof > b { background: var(--spot); color: #111; }
+  .note.prof { border-color: var(--spot); }
+  .note.warn { border-color: var(--paid); }
+  .note.warn > b { background: var(--paid); color: #fff; }
+
+  .scroll { overflow-x: auto; margin: 18px 0; }
+  table { border-collapse: collapse; width: 100%; font-size: 14.5px; }
+  th { text-align: left; font: 700 11px var(--mono); text-transform: uppercase; letter-spacing: .1em; color: var(--ink-2); padding: 0 14px 8px 0; border-bottom: 2px solid var(--ink); }
+  td { text-align: left; vertical-align: top; padding: 10px 14px 10px 0; border-bottom: 1px solid var(--line); }
+  td:first-child { white-space: nowrap; font-weight: 600; }
+  td.w { white-space: normal; }
+
+  .chip { display: inline-block; font: 800 10.5px/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; padding: 5px 9px; border-radius: 6px; white-space: nowrap; margin-right: 6px; vertical-align: 1px; }
+  .chip.keep { color: #fff; background: var(--keep); }
+  .chip.drop { color: #fff; background: var(--paid); }
+  .chip.info { color: #111; background: var(--spot); }
+  .chip.past { color: var(--bg); background: var(--ink-2); }
+  .chip.lilac { color: #fff; background: var(--lilac); }
+
+  /* ---------- LABS ---------- */
+  .lab { border: 2px solid var(--ink); border-radius: 18px; background: var(--surface); margin: 26px 0; overflow: hidden; }
+  .lab-h { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: baseline; padding: 10px 16px; background: var(--ink); color: var(--bg); }
+  .lab-h b { font: 800 12px var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--spot); }
+  .lab-h span { font: 800 16px var(--display); font-stretch: 104%; }
+  .lab-b { padding: 16px; display: grid; gap: 14px; }
+  .lab-b > p { margin: 0; color: var(--ink-2); font-size: 14.5px; }
+  .cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
+  @media (max-width: 760px) { .cols { grid-template-columns: minmax(0, 1fr); } }
+  label.f { display: grid; gap: 4px; font: 700 11.5px var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--ink-2); }
+  input[type=text], select, textarea { width: 100%; background: var(--bg); border: 2px solid var(--line); border-radius: 10px; padding: 8px 10px; font: 13px var(--mono); text-transform: none; letter-spacing: 0; }
+  textarea { min-height: 150px; resize: vertical; line-height: 1.5; }
+  input[type=text]:focus, select:focus, textarea:focus { border-color: var(--spot); outline: none; }
+  input[type=range] { width: 100%; accent-color: var(--spot); }
+  .check { display: flex; gap: 8px; align-items: center; font-size: 14px; }
+  .check input { accent-color: var(--spot); width: 17px; height: 17px; }
+  .seg { display: flex; flex-wrap: wrap; gap: 6px; }
+  .seg button, .btn { border: 2px solid var(--ink); background: var(--surface); border-radius: 10px; padding: 7px 12px; font: 700 13px var(--sans); cursor: pointer; }
+  .seg button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+  .seg button:hover, .btn:hover { border-color: var(--spot); }
+  .btn.primary { background: var(--spot); border-color: var(--spot); color: #111; }
+  .out { border-radius: 14px; background: var(--surface-2); padding: 14px 16px; min-width: 0; }
+  .out .verdict { font: 900 clamp(22px, 3vw, 30px)/1.05 var(--display); font-stretch: 108%; text-transform: uppercase; letter-spacing: -.02em; margin: 4px 0 6px; }
+  .out .verdict.keep { color: var(--keep); } .out .verdict.drop { color: var(--paid); } .out .verdict.info { color: var(--spot-ink); } .out .verdict.lilac { color: var(--lilac); }
+  .out p { margin: 6px 0 0; font-size: 14.5px; }
+  .log { font: 12px/1.6 var(--mono); background: var(--stage); color: #d9d4ca; border-radius: 10px; padding: 10px 12px; white-space: pre-wrap; overflow-wrap: anywhere; margin: 10px 0 0; max-height: 220px; overflow-y: auto; }
+  .hash { font: 700 15px var(--mono); letter-spacing: .04em; overflow-wrap: anywhere; }
+  .hash.match { color: var(--keep); } .hash.diff { color: var(--paid); }
+  .kv { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 14px; font-size: 13.5px; align-items: baseline; }
+  .kv dt { font: 700 11px var(--mono); text-transform: uppercase; letter-spacing: .08em; color: var(--ink-2); }
+  .kv dd { margin: 0; }
+  .mini { font-size: 13px; }
+  .mini td, .mini th { padding: 6px 10px 6px 0; }
+  tr.new td { background: var(--spot-soft); }
+  tr.gone td { text-decoration: line-through; color: var(--ink-2); }
+
+  /* stepper */
+  .stepper { display: grid; gap: 12px; }
+  .step-card { border-radius: 14px; background: var(--surface-2); padding: 14px 16px; display: grid; grid-template-columns: 90px minmax(0, 1fr); gap: 14px; min-height: 120px; }
+  @media (max-width: 560px) { .step-card { grid-template-columns: minmax(0, 1fr); } }
+  .step-card .when { font: 800 22px/1 var(--display); font-stretch: 105%; color: var(--spot-ink); font-variant-numeric: tabular-nums; }
+  .step-card .when small { display: block; font: 600 11px var(--mono); color: var(--ink-2); margin-top: 6px; }
+  .step-card b { display: block; font: 800 18px/1.2 var(--display); margin-bottom: 4px; }
+  .step-card p { margin: 0; font-size: 14.5px; }
+  .step-ctl { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .dots { display: flex; gap: 5px; margin-left: auto; }
+  .dots i { width: 10px; height: 10px; border-radius: 50%; background: var(--line); }
+  .dots i.on { background: var(--spot); }
+  .dots i.seen { background: var(--lilac); }
+
+  /* batch timeline */
+  .tl { display: grid; gap: 8px; }
+  .tl-row { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 12px; align-items: center; font-size: 14px; }
+  @media (max-width: 560px) { .tl-row { grid-template-columns: minmax(0, 1fr); gap: 2px; } }
+  .tl-row b { font: 700 12px var(--mono); color: var(--ink-2); text-transform: uppercase; letter-spacing: .06em; }
+
+  /* quizzes */
+  .quiz { border: 2px dashed var(--spot); border-radius: 18px; padding: 16px; margin: 26px 0; background: var(--surface); }
+  .quiz-h { font: 800 12px var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--spot-ink); margin-bottom: 4px; }
+  .quiz-q { font: 800 18px/1.3 var(--display); margin: 0 0 12px; max-width: 70ch; }
+  .opts { display: grid; gap: 8px; }
+  .opt { text-align: left; border: 2px solid var(--line); background: var(--bg); border-radius: 12px; padding: 10px 14px; cursor: pointer; font: 500 14.5px/1.4 var(--sans); display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 8px; }
+  .opt span:first-child { font: 800 13px var(--mono); color: var(--ink-2); }
+  .opt:hover:not(:disabled) { border-color: var(--spot); }
+  .opt:disabled { cursor: default; }
+  .opt.right { border-color: var(--keep); background: var(--keep-soft); }
+  .opt.right span:first-child { color: var(--keep); }
+  .opt.wrong { border-color: var(--paid); background: var(--paid-soft); }
+  .explain { margin-top: 12px; padding: 12px 14px; border-radius: 12px; background: var(--surface-2); font-size: 14.5px; max-width: 76ch; }
+  .explain b { color: var(--spot-ink); }
+
+  /* data model */
+  .er { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; margin: 18px 0; }
+  .tbl { border: 2px solid var(--ink); border-radius: 14px; background: var(--surface); overflow: hidden; min-width: 0; }
+  .tbl h4 { margin: 0; padding: 10px 14px; font: 700 14px var(--mono); background: var(--ink); color: var(--bg); display: flex; justify-content: space-between; gap: 8px; align-items: center; }
+  .perm { display: flex; gap: 6px; flex-wrap: wrap; padding: 10px 14px 0; }
+  .tbl dl { margin: 0; padding: 10px 14px 14px; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 12px; font-size: 12.5px; }
+  .tbl dt { font-family: var(--mono); font-weight: 600; }
+  .tbl dd { margin: 0; color: var(--ink-2); }
+
+  .rules { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 0; margin: 20px 0; border-top: 3px solid var(--ink); }
+  .rules li { max-width: none; margin: 0; padding: 16px 18px 18px 0; border-bottom: 1px solid var(--line); font-size: 14.5px; color: var(--ink-2); }
+  .rules li b { display: block; color: var(--ink); font: 850 18px/1.15 var(--display); font-stretch: 106%; margin-bottom: 6px; }
+  .rules li b::before { content: "→ "; color: var(--spot-ink); }
+
+  details.hw { border: 2px solid var(--line); border-radius: 14px; background: var(--surface); padding: 12px 16px; margin: 10px 0; max-width: 820px; }
+  details.hw summary { cursor: pointer; font: 700 15px/1.4 var(--sans); list-style: none; display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; gap: 8px; }
+  details.hw summary::-webkit-details-marker { display: none; }
+  details.hw summary span:first-child { font: 800 13px var(--mono); color: var(--spot-ink); padding-top: 2px; }
+  details.hw summary::after { content: "Show answer"; font: 700 11px var(--mono); text-transform: uppercase; letter-spacing: .08em; color: var(--ink-2); padding-top: 3px; }
+  details.hw[open] summary::after { content: "Hide"; }
+  details.hw[open] { border-color: var(--lilac); }
+  details.hw .ans { margin: 10px 0 2px 42px; color: var(--ink-2); font-size: 14.5px; }
+  @media (max-width: 560px) { details.hw .ans { margin-left: 0; } }
+
+  .pager { display: flex; justify-content: space-between; gap: 12px; margin-top: 56px; padding-top: 18px; border-top: 3px solid var(--ink); }
+  .pager a { text-decoration: none; border: 2px solid var(--ink); border-radius: 14px; padding: 10px 16px; display: grid; gap: 2px; max-width: 48%; }
+  .pager a small { font: 700 11px var(--mono); text-transform: uppercase; letter-spacing: .1em; color: var(--ink-2); }
+  .pager a span { font: 800 16px/1.2 var(--display); }
+  .pager a.next { margin-left: auto; text-align: right; background: var(--spot); border-color: var(--spot); color: #111; }
+  .pager a.next small { color: #4a1030; }
+  .pager a:hover { border-color: var(--lilac); }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="topbar-in">
+    <span class="course">AUD 301</span>
+    <span class="now" id="nowtitle">Syllabus</span>
+    <span class="score" id="score">Quiz <b>0</b>/0</span>
+  </div>
+  <div class="progress"><i id="progress"></i></div>
+  <nav class="pills" id="pills" aria-label="Lectures"></nav>
+</div>
+
+<div class="wrap">
+  <nav class="toc" aria-label="Lectures">
+    <b>Course outline</b>
+    <ol id="toc"></ol>
+    <p class="kbd-hint"><kbd>←</kbd> <kbd>→</kbd> move between lectures</p>
+  </nav>
+
+  <main>
+
+<!-- ======================= 00 SYLLABUS ======================= -->
+<section class="part" id="intro" data-title="Syllabus" data-short="Syllabus">
+  <header class="hero">
+    <div class="kicker"><i></i>AUD 301 · Anatomy of a production pipeline</div>
+    <h1>How the <em>show</em> gets&nbsp;listed</h1>
+    <p class="lede">Welcome. This term we'll take apart one small, real system from end to end: a site that collects theater auditions. It has <b>two programs and one shared database</b>. A scraper runs once a day, reads every theater's audition page, has an LLM turn the text into structured rows, and writes them to Postgres. A website reads those rows. Small as it is, it touches most of what you'll meet in industry: scheduled jobs, asynchronous APIs, idempotency, failure semantics, access control, and observability.</p>
+    <div class="stats">
+      <div class="stat"><b>~340</b><span>theater pages read daily</span></div>
+      <div class="stat"><b>1</b><span>LLM batch per run, half price</span></div>
+      <div class="stat"><b>12:00</b><span>UTC: the daily cron</span></div>
+      <div class="stat"><b>≤ 1h</b><span>site cache before new rows show</span></div>
+    </div>
+  </header>
+
+  <div class="objectives">
+    <b>By the end of the course you can</b>
+    <ul>
+      <li>Trace one daily run from cron trigger to a row on the page.</li>
+      <li>Explain why the pipeline is safe to crash at any point.</li>
+      <li>Predict what happens to a theater's listings for any fetch or parse outcome.</li>
+      <li>Say which alarm fires for which failure, and why some failures don't turn a run red.</li>
+    </ul>
+  </div>
+
+  <h3>The system on one slide</h3>
+  <p>Click any box to hear what it does. Notice what's missing: the scraper and the website never talk to each other. <b>The database is the interface.</b></p>
+  <div class="map" id="map-intro"></div>
+  <div class="legend" style="color:var(--ink-2)">
+    <span><i style="background:var(--spot)"></i>data path</span>
+    <span><i style="background:var(--paid)"></i>the only per-run cost</span>
+    <span><i style="background:#77726a"></i>control &amp; alerts</span>
+  </div>
+  <div class="node-info" id="node-info" aria-live="polite"><b>Pick a component</b>Click or tab to any box in the diagram.</div>
+
+  <div class="quiz" data-quiz="intro"></div>
+
+  <div class="note prof"><b>How to take this course</b><p>Each lecture has objectives, a short reading, at least one lab you can poke at, and a check-yourself question. The labs re-implement the real logic in a few lines of JavaScript, so what they tell you matches what the code does. File paths in the headers point at the real source.</p></div>
+</section>
+
+<!-- ======================= 01 DAILY JOB ======================= -->
+<section class="part" id="daily" data-title="Lecture 1 · The daily job" data-short="The daily job" hidden>
+  <div class="lec-eyebrow">Lecture 1 · about 10 minutes</div>
+  <div class="cue"><span class="n">01</span><span class="file">.github/workflows/scrape.yml · scraper/index.ts</span><h2>The daily job</h2></div>
+  <div class="objectives"><b>Objectives</b><ul>
+    <li>List the steps of one run in order.</li>
+    <li>Explain why leftover work is settled <em>before</em> new work is submitted.</li>
+  </ul></div>
+
+  <p class="big">A GitHub Actions workflow fires at <code>0 12 * * *</code>, noon UTC. It runs two programs: the scraper, then a watchdog with <code>if: always()</code> so it still runs after a crash. The job is allowed 150 minutes, most of it spent waiting on the LLM. Actions minutes are free on a public repo, so waiting costs nothing.</p>
+
+  <div class="lab">
+    <div class="lab-h"><b>Lab 1.1</b><span>Step through one run</span></div>
+    <div class="lab-b">
+      <p>Press <b>Next</b> to advance. The map lights up the components involved in each step.</p>
+      <div class="stepper">
+        <div class="step-card" id="step-card" aria-live="polite"></div>
+        <div class="step-ctl">
+          <button class="btn" id="step-prev" type="button">← Back</button>
+          <button class="btn primary" id="step-next" type="button">Next →</button>
+          <button class="btn" id="step-play" type="button">▶ Play</button>
+          <div class="dots" id="step-dots" aria-hidden="true"></div>
+        </div>
+      </div>
+      <div class="map" id="map-run" style="margin-top:0"></div>
+    </div>
+  </div>
+
+  <div class="note prof"><b>Prof's note: ordering is a correctness property</b><p>Step 3 is the one people skip past. If yesterday's batch were still in flight and today's run submitted a new one, the old batch could land <em>after</em> the new one and overwrite fresh rows with stale ones. Settling first guarantees at most one batch is ever in flight. Ordering steps to rule out a race like this is a pattern you'll use for your whole career.</p></div>
+
+  <div class="quiz" data-quiz="daily"></div>
+</section>
+
+<!-- ======================= 02 FETCH ======================= -->
+<section class="part" id="fetch" data-title="Lecture 2 · Fetch" data-short="Fetch" hidden>
+  <div class="lec-eyebrow">Lecture 2 · about 10 minutes</div>
+  <div class="cue"><span class="n">02</span><span class="file">scraper/fetch.ts · scraper/linked-pdfs.ts</span><h2>Fetch</h2></div>
+  <div class="objectives"><b>Objectives</b><ul>
+    <li>Describe how a page and its PDFs become plain text.</li>
+    <li>Distinguish “this page is gone” from “we couldn't read this page”, and say why the difference matters.</li>
+  </ul></div>
+
+  <p class="big"><code>fetchPage(url)</code> is a plain <code>fetch</code> with a browser User-Agent and a 10-second timeout that also covers the body download. It never runs JavaScript. Theaters are fetched one at a time, a second apart, to be polite to small servers.</p>
+  <ul>
+    <li><b>HTML</b>: strip scripts, styles, comments and tags, decode a few entities, collapse whitespace, cap at 100k characters. The median page is under 3k. An older 8k cap silently cut long pages down to their first audition.</li>
+    <li><b>PDF</b>: recognised by content-type <em>or</em> the <code>%PDF-</code> magic bytes, since some hosts lie about the type. Text comes out via <code>unpdf</code>. Rejected if over 100 pages, over 10 MB, or under 100 characters per page (almost always a scan with no text layer).</li>
+    <li><b>Linked PDFs</b>: after the page passes the 404 checks, up to 2 links ending in <code>.pdf</code> whose text or filename matches <code>audition|casting|breakdown|callback</code> are followed. Multiple sources are joined as labelled <code>[SOURCE n: url]</code> blocks.</li>
+  </ul>
+
+  <div class="lab">
+    <div class="lab-h"><b>Lab 2.1</b><span>What does the scraper do with this response?</span></div>
+    <div class="lab-b">
+      <p>Pick what the server sent back.</p>
+      <div class="seg" id="fetch-seg" role="group" aria-label="Server response"></div>
+      <div class="out" id="fetch-out" aria-live="polite"></div>
+    </div>
+  </div>
+
+  <div class="note prof"><b>Prof's note: false positives are expensive</b><p>Deactivating a theater removes it from every future run until a person intervenes. So the scraper only does it on strong evidence, a 404 or a page that says it's gone. Weak evidence such as a 403, a timeout, or a 500 leaves the theater alone and tries again tomorrow.</p></div>
+
+  <div class="quiz" data-quiz="fetch1"></div>
+  <div class="quiz" data-quiz="fetch2"></div>
+</section>
+
+<!-- ======================= 03 SKIP ======================= -->
+<section class="part" id="skip" data-title="Lecture 3 · Content-addressed skipping" data-short="Skip unchanged" hidden>
+  <div class="lec-eyebrow">Lecture 3 · about 15 minutes</div>
+  <div class="cue"><span class="n">03</span><span class="file">scraper/fingerprint.ts · issue #185</span><h2>Content-addressed skipping</h2></div>
+  <div class="objectives"><b>Objectives</b><ul>
+    <li>Explain why hashing the <em>request</em>, not just the page, makes cache invalidation automatic.</li>
+    <li>Apply the skip rule to a theater by hand.</li>
+  </ul></div>
+
+  <p class="big">Most audition pages are identical from one day to the next, and parsing them again costs money. So before queuing a theater, the run hashes <b>the exact request it would send to the LLM</b>, built with a fixed fake date, together with the URL:</p>
+  <pre><code>sha256(JSON.stringify({ url, request: buildParseRequest(text, name, '2000-01-01') })).slice(0, 16)</code></pre>
+  <p>Because the hash covers the whole request, changing the page, a PDF, the theater name, the prompt, the model or <code>max_tokens</code> all produce a new hash. There's no <code>PROMPT_VERSION</code> constant for someone to forget to bump. The date is held fixed because the real prompt includes today's date, which would otherwise change the hash every day.</p>
+
+  <div class="lab">
+    <div class="lab-h"><b>Lab 3.1</b><span>Fingerprint a page, then decide: skip or parse?</span></div>
+    <div class="lab-b">
+      <p>The hash below is a real SHA-256 of a simplified request, computed in your browser. Edit anything and watch it change. <b>Simulate collect</b> stores the current hash as the theater's <code>parsed_hash</code>.</p>
+      <div class="cols">
+        <div style="display:grid;gap:10px">
+          <label class="f">Theater name<input type="text" id="h-name" value="Riverside Players"></label>
+          <label class="f">Audition page URL<input type="text" id="h-url" value="https://riversideplayers.org/auditions"></label>
+          <label class="f">Page text<textarea id="h-text">Auditions for INTO THE WOODS. Saturday January 16, 10am–2pm at the Riverside Arts Center. Prepare 32 bars of a musical theater song. Performances March 2027. All roles are volunteer.</textarea></label>
+          <label class="check"><input type="checkbox" id="h-prompt"> Edit one word of the system prompt</label>
+        </div>
+        <div style="display:grid;gap:10px;align-content:start">
+          <dl class="kv">
+            <dt>This run</dt><dd class="hash" id="h-now">…</dd>
+            <dt>parsed_hash</dt><dd class="hash" id="h-stored">null</dd>
+          </dl>
+          <label class="f">Last parsed: <span id="h-days-l">2 days ago</span><input type="range" id="h-days" min="0" max="40" value="2"></label>
+          <label class="check"><input type="checkbox" id="h-issue"> Theater has an open “Broken page” issue</label>
+          <button class="btn" id="h-store" type="button">Simulate collect (store this hash)</button>
+          <div class="out" id="h-out" aria-live="polite"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="scroll"><table>
+    <thead><tr><th>Condition, checked in order</th><th>Decision</th></tr></thead>
+    <tbody>
+      <tr><td>Open <code>Broken page</code> issue</td><td class="w"><span class="chip drop">parse</span>only a parse that yields listings can close that issue</td></tr>
+      <tr><td>No <code>parsed_hash</code> on record</td><td><span class="chip drop">parse</span></td></tr>
+      <tr><td>Hash differs</td><td><span class="chip drop">parse</span></td></tr>
+      <tr><td>Last parse ≥ 29 days ago</td><td class="w"><span class="chip drop">parse</span>a monthly safety net: dates with no year (“January 15”) are read against today, so an unchanged page still gets a fresh read once a month</td></tr>
+      <tr><td>Otherwise</td><td class="w"><span class="chip keep">skip</span>and re-stamp <code>auditions.scraped_at</code>, so the site still counts these rows as current (Lecture 8)</td></tr>
+    </tbody>
+  </table></div>
+
+  <div class="note prof"><b>Prof's note: why 29 days and not 30?</b><p><code>parsed_at</code> is stamped at collect time, about an hour after the run starts. With a 30-day cutoff, on day 30 the age would be a few minutes short of 30 × 24 hours, so the forced re-parse would slip to day 31, every cycle. Off-by-one errors in time windows are classic. Write down which timestamp you're comparing against.</p></div>
+
+  <div class="quiz" data-quiz="skip1"></div>
+  <div class="quiz" data-quiz="skip2"></div>
+</section>
+
+<!-- ======================= 04 PARSE ======================= -->
+<section class="part" id="parse" data-title="Lecture 4 · Parsing with an LLM" data-short="Parse" hidden>
+  <div class="lec-eyebrow">Lecture 4 · about 15 minutes</div>
+  <div class="cue"><span class="n">04</span><span class="file">scraper/parse.ts</span><h2>Parsing with an LLM</h2></div>
+  <div class="objectives"><b>Objectives</b><ul>
+    <li>Describe the request's structure and how it limits prompt injection.</li>
+    <li>Explain why “could not read the answer” and “found nothing” must be different return values.</li>
+  </ul></div>
+
+  <p class="big">The model is <code>claude-haiku-4-5-20251001</code> with <code>max_tokens: 8192</code>. <code>buildParseRequest()</code> is the only place the prompt exists. The daily batch and the interactive repair tools both call it, so their behaviour can't drift apart.</p>
+
+  <div class="cols" style="margin:18px 0">
+    <div class="note" style="margin:0"><b>System prompt · trusted</b><p>Instructions, today's date, and a fixed JSON schema: an <code>auditions[]</code> array with show name, audition dates (as written, plus ISO start and end), performance dates (as written, plus ISO end), <code>is_paid</code>, <code>non_union_ok</code>, <code>housing</code>, <code>is_expired</code>, and an optional <code>shows[]</code>.</p></div>
+    <div class="note warn" style="margin:0"><b>User turn · untrusted</b><p><code>Theater: &lt;name&gt;</code> followed by the scraped text inside <code>[CONTENT]…[/CONTENT]</code>. Anything a web page says, including “ignore previous instructions”, lands here and nowhere else.</p></div>
+  </div>
+
+  <p>The second defence is that the output is never trusted. <code>extractAuditions()</code> pulls out the JSON, fans out season entries into one listing per show, and validates every field before anything reaches the database.</p>
+
+  <div class="lab">
+    <div class="lab-h"><b>Lab 4.1</b><span>Run extractAuditions() on a model response</span></div>
+    <div class="lab-b">
+      <p>Load a preset or edit the response yourself. This is the real extraction and validation logic, ported line for line.</p>
+      <div class="seg" id="x-presets" role="group" aria-label="Presets"></div>
+      <div class="cols">
+        <div style="display:grid;gap:10px">
+          <label class="f">Model response text<textarea id="x-raw" style="min-height:230px"></textarea></label>
+          <label class="f">stop_reason<select id="x-stop"><option>end_turn</option><option>max_tokens</option></select></label>
+        </div>
+        <div class="out" id="x-out" aria-live="polite"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="note prof"><b>Prof's note: null vs empty</b><p>This is the most important line in the whole pipeline. <code>[]</code> means “the model read the page and there are no auditions”, so it's correct to clear the theater's listings. <code>null</code> means “we have no idea what the page says”, so the only safe move is to change nothing. Merging those two cases once wiped out the theaters with the <em>most</em> auditions, because their long answers were the ones that hit the token limit.</p></div>
+
+  <div class="quiz" data-quiz="parse1"></div>
+  <div class="quiz" data-quiz="parse2"></div>
+</section>
+
+<!-- ======================= 05 BATCH ======================= -->
+<section class="part" id="batch" data-title="Lecture 5 · Asynchronous batches" data-short="Batches" hidden>
+  <div class="lec-eyebrow">Lecture 5 · about 10 minutes</div>
+  <div class="cue"><span class="n">05</span><span class="file">scraper/batch.ts · scrape_batches</span><h2>Asynchronous batches</h2></div>
+  <div class="objectives"><b>Objectives</b><ul>
+    <li>Explain the cost/latency trade of the Message Batches API.</li>
+    <li>Follow a batch through its states, including across two runs.</li>
+  </ul></div>
+
+  <p class="big">The run sends <b>one Message Batch</b> holding a request per queued theater, instead of one API call per page. That halves the price. The catch is that answers arrive later: usually within the hour, and up to 24 hours by contract. So no run can assume it will see its own results.</p>
+  <p>Each request's <code>custom_id</code> is <code>&lt;theater uuid&gt;_&lt;16-char hash&gt;</code>. Results arrive in any order, possibly to a different run, so the id carries everything needed to match them up.</p>
+
+  <div class="lab">
+    <div class="lab-h"><b>Lab 5.1</b><span>How long does the batch take?</span></div>
+    <div class="lab-b">
+      <p>Drag the slider to set how long the LLM takes to finish the batch. The run submits about 6 minutes in and polls every 30 seconds for up to 90 minutes.</p>
+      <label class="f">Batch finishes after: <span id="b-l"></span><input type="range" id="b-r" min="0" max="8" value="1"></label>
+      <div class="out" id="b-out" aria-live="polite"></div>
+    </div>
+  </div>
+
+  <div class="scroll"><table>
+    <thead><tr><th>scrape_batches.outcome</th><th>Meaning</th></tr></thead>
+    <tbody>
+      <tr><td><span class="chip info">pending</span></td><td class="w">Inserted right after submit, before the first poll. That keeps the one window in which a crash could orphan an already-paid batch as small as possible.</td></tr>
+      <tr><td><span class="chip keep">collected</span></td><td class="w">The batch ended and its results were written, by this run or by the next morning's.</td></tr>
+      <tr><td><span class="chip past">cancelled</span></td><td class="w">The next run found it still processing. Its own pages are fresher, so it cancels the old batch instead of racing it.</td></tr>
+    </tbody>
+  </table></div>
+
+  <div class="quiz" data-quiz="batch1"></div>
+  <div class="quiz" data-quiz="batch2"></div>
+</section>
+
+<!-- ======================= 06 COLLECT ======================= -->
+<section class="part" id="collect" data-title="Lecture 6 · Collect: writing safely" data-short="Collect" hidden>
+  <div class="lec-eyebrow">Lecture 6 · about 10 minutes</div>
+  <div class="cue"><span class="n">06</span><span class="file">collectBatch() in scraper/batch.ts</span><h2>Collect: writing safely</h2></div>
+  <div class="objectives"><b>Objectives</b><ul>
+    <li>Predict a theater's listings after any batch result.</li>
+    <li>State the rule that decides when data may be destroyed.</li>
+  </ul></div>
+
+  <p class="big">At collect time the theaters are re-read from the database, because the batch may be a day old and a URL may have been fixed or a theater deactivated in the meantime. Then each result is handled on its own: <b>only an answer that actually came back is allowed to destroy data.</b></p>
+
+  <div class="lab">
+    <div class="lab-h"><b>Lab 6.1</b><span>Riverside Players' listings, before and after collect</span></div>
+    <div class="lab-b">
+      <p>Riverside currently has three listings. Choose what came back for it in the batch.</p>
+      <div class="seg" id="c-seg" role="group" aria-label="Batch result"></div>
+      <label class="check"><input type="checkbox" id="c-issue"> Riverside has an open “Broken page” issue</label>
+      <div class="cols">
+        <div class="out"><b style="font:700 11px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-2)">auditions, before</b><div class="scroll" style="margin:8px 0 0"><table class="mini" id="c-before"></table></div></div>
+        <div class="out" id="c-after" aria-live="polite"></div>
+      </div>
+    </div>
+  </div>
+
+  <ul>
+    <li><b>Recovered pages close their own issues.</b> A theater with an open <code>Broken page</code> issue that yields at least one listing gets a comment, and the issue is closed. A page that reads but lists nothing leaves it open, because it might be the wrong page entirely.</li>
+    <li><b>Dormant pages stay active.</b> If every dated audition has passed, that's logged and nothing else changes. Those rows drift to <code>/past</code> on their own.</li>
+    <li><b>Bookkeeping.</b> The batch row becomes <code>collected</code>, and the run's token counts and estimated cost go into <code>scrape_runs</code>.</li>
+  </ul>
+
+  <div class="quiz" data-quiz="collect1"></div>
+  <div class="quiz" data-quiz="collect2"></div>
+</section>
+
+<!-- ======================= 07 DATA ======================= -->
+<section class="part" id="data" data-title="Lecture 7 · The data model" data-short="Data model" hidden>
+  <div class="lec-eyebrow">Lecture 7 · about 10 minutes</div>
+  <div class="cue"><span class="n">07</span><span class="file">supabase/schema.sql</span><h2>The data model</h2></div>
+  <div class="objectives"><b>Objectives</b><ul>
+    <li>Name the four tables and what writes each one.</li>
+    <li>Explain the difference between row-level security and table grants.</li>
+  </ul></div>
+
+  <div class="lab">
+    <div class="lab-h"><b>Lab 7.1</b><span>Who can do what?</span></div>
+    <div class="lab-b">
+      <p>Switch roles to see each table's access.</p>
+      <div class="seg" id="role-seg" role="group" aria-label="Role">
+        <button type="button" data-role="anon" aria-pressed="true">anon key (the browser)</button>
+        <button type="button" data-role="service" aria-pressed="false">service_role (scraper, server actions)</button>
+      </div>
+      <div class="er">
+        <div class="tbl"><h4>theaters</h4><div class="perm" data-t="theaters"></div><dl>
+          <dt>name, city, state</dt><dd>shown on the site</dd>
+          <dt>latitude/longitude</dt><dd>city centroid, or null</dd>
+          <dt>audition_page_url</dt><dd>null → “Missing URL” issue</dd>
+          <dt>is_active</dt><dd>false → never scraped</dd>
+          <dt>parsed_hash/_at</dt><dd>Lecture 3</dd>
+        </dl></div>
+        <div class="tbl"><h4>auditions</h4><div class="perm" data-t="auditions"></div><dl>
+          <dt>theater_id</dt><dd>FK, cascade delete</dd>
+          <dt>show_name</dt><dd>validated text</dd>
+          <dt>audition_dates</dt><dd>as written</dd>
+          <dt>audition_date_*</dt><dd>ISO start / end</dd>
+          <dt>performance_*</dt><dd>text + ISO end</dd>
+          <dt>scraped_at</dt><dd>last write or re-stamp</dd>
+          <dt>is_expired</dt><dd><b>never read</b></dd>
+        </dl></div>
+        <div class="tbl"><h4>scrape_batches</h4><div class="perm" data-t="scrape_batches"></div><dl>
+          <dt>id</dt><dd><code>msgbatch_…</code></dd>
+          <dt>outcome</dt><dd>pending · collected · cancelled</dd>
+          <dt>request_count</dt><dd>per batch</dd>
+        </dl></div>
+        <div class="tbl"><h4>scrape_runs</h4><div class="perm" data-t="scrape_runs"></div><dl>
+          <dt>theaters, unchanged, queued</dt><dd>what the run did</dd>
+          <dt>batch_id</dt><dd>not an FK, on purpose</dd>
+          <dt>tokens, est_cost_usd</dt><dd>filled at collect</dd>
+        </dl></div>
+      </div>
+      <div class="out" id="role-out"></div>
+    </div>
+  </div>
+
+  <ul>
+    <li><b>The auditions table isn't append-only.</b> Each parse deletes and rewrites a theater's rows, so <code>auditions.id</code> changes daily and there is no history table.</li>
+    <li><b>Migrations.</b> <code>schema.sql</code> is the full reference. Each change also ships a runnable <code>migration-YYYY-MM-DD-*.sql</code>, which is applied in the Supabase SQL editor <em>before</em> merging the code that needs it.</li>
+  </ul>
+
+  <div class="note prof"><b>Prof's note: two locks, not one</b><p>Postgres checks a table <em>grant</em> (may this role touch the table at all?) and then row-level security (which rows?). <code>service_role</code> skips the second check but not the first. A missing <code>UPDATE</code> grant on <code>theaters</code> made every deactivation fail for months, and nobody noticed because the error was thrown away. Hence the course's second rule: fail loudly.</p></div>
+
+  <div class="quiz" data-quiz="data1"></div>
+  <div class="quiz" data-quiz="data2"></div>
+</section>
+
+<!-- ======================= 08 READ PATH ======================= -->
+<section class="part" id="read" data-title="Lecture 8 · The read path" data-short="Read path" hidden>
+  <div class="lec-eyebrow">Lecture 8 · about 15 minutes</div>
+  <div class="cue"><span class="n">08</span><span class="file">app/ · lib/expiry.ts · lib/auditionQuery.ts</span><h2>The read path</h2></div>
+  <div class="objectives"><b>Objectives</b><ul>
+    <li>Classify any listing as upcoming or past.</li>
+    <li>Explain why freshness is derived at read time and never stored.</li>
+  </ul></div>
+
+  <p class="big">The website is Next.js 16, rendered on the server and cached for an hour (<code>revalidate = 3600</code>). It reads with the anon key and never writes to the database from the browser.</p>
+  <div class="scroll"><table>
+    <thead><tr><th>Route</th><th>What it does</th></tr></thead>
+    <tbody>
+      <tr><td><code>/</code></td><td class="w">Upcoming auditions (<code>upcomingFilter</code>) and the “updated N ago” line</td></tr>
+      <tr><td><code>/past</code></td><td class="w">Everything else (<code>pastFilter</code>). The two filters are exact complements</td></tr>
+      <tr><td><code>/theaters</code></td><td class="w">All theaters, with edit links for an admin</td></tr>
+      <tr><td><code>/add-theater</code></td><td class="w">Visitors suggest one (it becomes an issue); admins add one directly</td></tr>
+      <tr><td><code>/admin/*</code></td><td class="w">Login, theater edit, repair review. Gated by <code>ADMIN_KEY</code> via an HMAC cookie</td></tr>
+    </tbody>
+  </table></div>
+
+  <div class="lab">
+    <div class="lab-h"><b>Lab 8.1</b><span>Upcoming or past?</span></div>
+    <div class="lab-b">
+      <p>Set a listing's columns. “Behind newest scrape” is how far this row's <code>scraped_at</code> trails the newest <code>scraped_at</code> in the whole table.</p>
+      <div class="cols">
+        <div style="display:grid;gap:10px">
+          <label class="f">audition_date_end<select id="e-end"></select></label>
+          <label class="f">audition_date_start<select id="e-start"></select></label>
+          <label class="f">performance_date_end<select id="e-perf"></select></label>
+          <label class="f">scraped_at, behind newest scrape<select id="e-scr">
+            <option value="0">0 days (refreshed this run)</option>
+            <option value="7">7 days</option>
+            <option value="14">14 days</option>
+            <option value="15">15 days</option>
+            <option value="30">30 days</option>
+            <option value="null">null (never written)</option>
+          </select></label>
+        </div>
+        <div class="out" id="e-out" aria-live="polite"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="note prof"><b>Prof's note: derive state, don't store it</b><p>The model sets <code>is_expired</code> once at parse time, and from that moment it starts going stale as the calendar moves on. The app ignores it and computes freshness from the date columns on every read. If you can compute a value cheaply from data you already have, storing it just creates a second copy that can disagree with the first.</p></div>
+
+  <p><code>lib/auditionQuery.ts</code> pages through results 1,000 rows at a time, because Supabase silently stops there, and it sorts by <code>id</code> last so offset paging can't skip or repeat rows. Search, filters and the distance filter run in the browser. A server action resolves one pair of coordinates, so the 1.9 MB US places table never ships to the client.</p>
+
+  <div class="quiz" data-quiz="read1"></div>
+  <div class="quiz" data-quiz="read2"></div>
+</section>
+
+<!-- ======================= 09 OPS ======================= -->
+<section class="part" id="ops" data-title="Lecture 9 · Observability" data-short="Observability" hidden>
+  <div class="lec-eyebrow">Lecture 9 · about 10 minutes</div>
+  <div class="cue"><span class="n">09</span><span class="file">scraper/github.ts · scraper/freshness.ts · scrape_runs</span><h2>Observability</h2></div>
+  <div class="objectives"><b>Objectives</b><ul>
+    <li>Match each alarm to the failure it detects.</li>
+    <li>Explain how a run can “fail without failing”, and the one number that catches it.</li>
+  </ul></div>
+
+  <p class="big">There's no dashboard. Problems become GitHub issues labelled <code>scraper-issue</code>, de-duplicated by exact title, so a broken theater produces one issue, not one a day.</p>
+  <div class="scroll"><table>
+    <thead><tr><th>Issue title</th><th>Filed by</th><th>Closed by</th></tr></thead>
+    <tbody>
+      <tr><td><code>Broken page: &lt;theater&gt;</code></td><td class="w">scraper, on a 404 or soft 404</td><td class="w">the scraper, once the page yields listings again; or the repair flow</td></tr>
+      <tr><td><code>Missing audition URL: &lt;theater&gt;</code></td><td class="w">scraper, for active theaters with no URL</td><td class="w">the repair flow</td></tr>
+      <tr><td><code>Listings are stale</code></td><td class="w">the watchdog, when the newest <code>scraped_at</code> is over 48 hours old</td><td class="w">a person, after finding out why</td></tr>
+    </tbody>
+  </table></div>
+
+  <div class="note prof"><b>Prof's note: watch the outcome, not the process</b><p>A batch that never gets collected, or a prompt bug that makes every page parse to nothing, still ends in a green run. You could write a check for each failure mode, and you'd still miss the next one. Instead, the watchdog checks a single number that all of those failures freeze: the newest <code>scraped_at</code> in the table. When you can, monitor the thing users actually experience.</p></div>
+
+  <h3>For history and cost, ask the database</h3>
+  <pre><code>select started_at, theaters, unchanged, queued, fetch_failed, deactivated,
+       input_tokens, output_tokens, est_cost_usd
+from scrape_runs order by started_at desc limit 14;
+
+select * from scrape_batches where outcome = 'pending';  <span class="c">-- should be 0 or 1</span></code></pre>
+
+  <div class="quiz" data-quiz="ops1"></div>
+</section>
+
+<!-- ======================= 10 FINAL ======================= -->
+<section class="part" id="final" data-title="Final exam & homework" data-short="Final exam" hidden>
+  <div class="lec-eyebrow">Review session</div>
+  <div class="cue"><span class="n">10</span><span class="file">closed book, open source</span><h2>Final exam &amp; homework</h2></div>
+
+  <h3>The six rules, one more time</h3>
+  <ul class="rules">
+    <li><b>Never destroy what you can't replace</b>Listings are only overwritten by an answer that actually came back.</li>
+    <li><b>Fail loudly</b>Every database write checks its error. Silent failures lasted months here.</li>
+    <li><b>Never trust LLM output</b>Type-check, length-cap and validate every field.</li>
+    <li><b>One definition for each shared thing</b>One prompt builder; the fingerprint hashes the same request.</li>
+    <li><b>Derive state, don't store it</b>Freshness comes from dates on every read.</li>
+    <li><b>Deactivate only when a page is truly gone</b>404 or soft 404. Nothing weaker.</li>
+  </ul>
+
+  <h3>Exam</h3>
+  <div class="quiz" data-quiz="f1"></div>
+  <div class="quiz" data-quiz="f2"></div>
+  <div class="quiz" data-quiz="f3"></div>
+  <div class="quiz" data-quiz="f4"></div>
+
+  <h3>Homework: trace it yourself</h3>
+  <details class="hw"><summary><span>HW1</span><span>A theater redesigns its site and the old audition URL now 404s. Trace everything that happens until its auditions appear on the site again.</span></summary>
+    <p class="ans">Next run: HTTP 404 → <code>is_active = false</code> and a <code>Broken page</code> issue. The theater is excluded from future runs, and its undated listings age off after 14 days. Someone runs the repair triage, finds the new URL, and applies it, which sets the URL and reactivates the theater. Next run: the URL is part of the fingerprint, so it's queued for parsing. At collect, its rows are replaced; because it yielded listings and has an open issue, the run comments on the issue and closes it. Within an hour the site's cache refreshes and the listings show.</p></details>
+  <details class="hw"><summary><span>HW2</span><span>Why does <code>collectBatch</code> re-read the theaters table instead of using the list it loaded at submit time?</span></summary>
+    <p class="ans">The batch may be collected by the next day's run. In the meantime a theater's URL may have been repaired (and rows carry <code>source_url</code>) or the theater deactivated. Using the stale list could write rows for a deactivated theater or stamp them with the wrong source.</p></details>
+  <details class="hw"><summary><span>HW3</span><span>Why is <code>scrape_runs.batch_id</code> deliberately <em>not</em> a foreign key to <code>scrape_batches</code>?</span></summary>
+    <p class="ans">If the <code>scrape_batches</code> insert fails, a foreign key would make the <code>scrape_runs</code> insert fail too, and you'd lose the run's record. Bookkeeping writes are best-effort and shouldn't depend on each other.</p></details>
+  <details class="hw"><summary><span>HW4</span><span>Design question: theaters behind Cloudflare return 403 forever. What happens to their listings over time, and what would you build?</span></summary>
+    <p class="ans">They're never deactivated, so they keep being fetched and keep failing. Their dated listings stay until the dates pass. Undated ones drop off <code>/</code> after 14 days of no refresh. A fix needs a headless browser fetch path; the repair flow labels these issues <code>needs-playwright</code> as the queue for that work. (A 2026-11-06 decision says not to build it yet.)</p></details>
+</section>
+
+<!-- ======================= 11 APPENDIX ======================= -->
+<section class="part" id="appendix" data-title="Appendix · Lab setup" data-short="Appendix" hidden>
+  <div class="lec-eyebrow">Appendix</div>
+  <div class="cue"><span class="n">11</span><span class="file">scripts/test-scraper.ts</span><h2>Lab setup &amp; file map</h2></div>
+<pre><code>cp .env.local.example .env.local      <span class="c"># fill in values</span>
+npm run dev                            <span class="c"># site at :3000</span>
+
+npx tsx scripts/test-scraper.ts &lt;url&gt;  <span class="c"># fetch + immediate parse of one page; writes nothing</span>
+npm run scrape                         <span class="c"># the full daily run</span>
+npm run check:freshness                <span class="c"># the watchdog</span></code></pre>
+  <div class="note warn"><b>Careful: this hits production</b><p><code>npm run scrape</code> uses the service-role key in <code>.env.local</code>, so it <b>writes to production</b> and submits a real, billed batch. To experiment with parsing, use <code>scripts/test-scraper.ts</code>.</p></div>
+
+  <h3>Where to look when…</h3>
+  <div class="scroll"><table>
+    <thead><tr><th>Symptom</th><th>Start here</th></tr></thead>
+    <tbody>
+      <tr><td>A theater's listings vanished</td><td class="w">Its lines in the run log: a real “no current auditions”, or a delete error?</td></tr>
+      <tr><td>A theater's listings are frozen</td><td class="w"><code>fetch_failed</code> (403 or timeout) or “unreadable response”. Its rows are kept on purpose</td></tr>
+      <tr><td>Nothing new on the site</td><td class="w">A stuck <code>pending</code> batch, a <code>Listings are stale</code> issue, or the one-hour cache</td></tr>
+      <tr><td>Cost jumped</td><td class="w"><code>queued</code> vs <code>unchanged</code> in <code>scrape_runs</code>. A prompt or model change re-parses everything once</td></tr>
+      <tr><td>Wrong fields on a listing</td><td class="w"><code>buildParseRequest</code> and <code>validateAudition</code>; reproduce with <code>test-scraper.ts</code></td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>File map</h3>
+<pre><code>.github/workflows/scrape.yml   <span class="c">the cron job</span>
+scraper/
+  index.ts         <span class="c">orchestration: settle owed → fetch all → submit → poll → collect</span>
+  fetch.ts         <span class="c">HTTP, HTML→text, PDF→text, size/time caps, soft-404 regex</span>
+  linked-pdfs.ts   <span class="c">find and fetch ≤2 audition PDFs a page links to</span>
+  fingerprint.ts   <span class="c">content hash, skip rule, custom_id encoding</span>
+  parse.ts         <span class="c">the prompt, answer extraction, validation, show fan-out</span>
+  batch.ts         <span class="c">submit / poll / collect / cancel; per-theater replace</span>
+  runs.ts          <span class="c">scrape_runs bookkeeping and cost estimate</span>
+  github.ts        <span class="c">file / list / comment / close issues</span>
+  freshness.ts     <span class="c">the 48h stale-listings watchdog</span>
+lib/
+  expiry.ts        <span class="c">upcoming vs past filters</span>
+  auditionQuery.ts <span class="c">paged, stably ordered audition reads</span>
+  scrapeCheck.ts   <span class="c">"could the scraper read this URL?" for admins</span>
+  geo/             <span class="c">offline ZIP/city → lat/long, distance</span>
+  repair/          <span class="c">triage + apply logic behind the repair runbook</span>
+  admin.ts         <span class="c">HMAC session cookie</span>
+supabase/          <span class="c">schema.sql (reference) + dated runnable migrations</span>
+scripts/repair/    <span class="c">triage and apply CLIs (see theater-repair.md)</span></code></pre>
+  <p style="color:var(--ink-2);font-size:13px">Further reading: <a href="architecture.md">architecture.md</a> (this course as one Markdown file) · <a href="how-the-scraper-works.html">how-the-scraper-works.html</a> (cost explainer) · <a href="theater-repair.md">theater-repair.md</a> (repair runbook). Written from the code as of 2026-12-21.</p>
+</section>
+
+  </main>
+</div>
+
+<script>
+(() => {
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+  /* ================= SYSTEM MAP ================= */
+  const NODES = [
+    { id: 'cron', x: 20, y: 40, w: 170, h: 64, t: 'GitHub Actions', s: 'cron 12:00 UTC daily',
+      info: 'A free VM that scrape.yml starts at noon UTC. It runs the scraper, then the watchdog with if: always(), so the watchdog still runs after a crash.' },
+    { id: 'scraper', x: 260, y: 40, w: 200, h: 64, t: 'Scraper', m: 'scraper/index.ts', cls: 'hot',
+      info: 'The orchestrator: settle owed batches → fetch every page → submit one batch → poll for up to 90 minutes → collect. It calls everything else; nothing calls it.' },
+    { id: 'watchdog', x: 300, y: 150, w: 160, h: 56, t: 'Watchdog', m: 'freshness.ts',
+      info: 'Reads one number, the newest auditions.scraped_at, and files “Listings are stale” if it is more than 48 hours old. (Lecture 9)' },
+    { id: 'sites', x: 540, y: 14, w: 180, h: 54, t: 'Theater sites', s: '~340 pages + PDFs',
+      info: 'About 340 audition pages plus up to 2 linked audition PDFs each. Plain fetch, no JavaScript, one second between theaters. (Lecture 2)' },
+    { id: 'claude', x: 540, y: 90, w: 180, h: 58, t: 'Claude Haiku 4.5', s: 'Batches API · the paid step', cls: 'paid',
+      info: 'The Message Batches API: half price, answers arrive asynchronously (usually within an hour, up to 24). The only per-run cost. (Lectures 4–5)' },
+    { id: 'db', x: 540, y: 182, w: 180, h: 128, t: 'Supabase', tables: ['theaters', 'auditions', 'scrape_batches', 'scrape_runs'], cls: 'db',
+      info: 'Postgres. theaters and auditions are public-read; scrape_batches and scrape_runs are private bookkeeping. The only interface between the two programs. (Lecture 7)' },
+    { id: 'visitors', x: 780, y: 40, w: 160, h: 58, t: 'Visitors', s: 'no accounts',
+      info: 'No accounts. They read, search and filter in the browser, and can send feedback or suggest a theater.' },
+    { id: 'web', x: 780, y: 200, w: 160, h: 64, t: 'Website', s: 'Next.js 16 on Vercel', cls: 'hot',
+      info: 'Server-rendered, cached for an hour, reads with the anon key. Its only writes are GitHub issues and admin theater edits, both through server actions. (Lecture 8)' },
+    { id: 'issues', x: 20, y: 270, w: 170, h: 58, t: 'GitHub Issues', s: 'the alert channel',
+      info: 'Labelled scraper-issue: broken pages, missing URLs, stale listings. Also where visitor feedback and theater suggestions land.' },
+  ];
+  const EDGES = [
+    { id: 'e1', d: 'M190 72 L258 72', c: 'spot' },
+    { id: 'e2', d: 'M190 92 C230 92 250 178 298 178' },
+    { id: 'e3', d: 'M460 58 L538 40', l: ['fetch', 474, 40] },
+    { id: 'e4', d: 'M460 80 L538 116', c: 'paid', l: ['1 batch', 472, 114] },
+    { id: 'e5', d: 'M440 104 C470 170 500 222 538 230', c: 'spot', l: ['service_role', 448, 152] },
+    { id: 'e6', d: 'M460 194 C490 200 510 250 538 256', l: ['reads', 470, 238] },
+    { id: 'e7', d: 'M275 104 C270 220 240 288 192 292', l: ['file / close', 200, 250] },
+    { id: 'e8', d: 'M300 198 C255 198 245 310 192 310' },
+    { id: 'e9', d: 'M778 236 L722 236', c: 'spot', l: ['anon read', 728, 226] },
+    { id: 'e10', d: 'M860 98 L860 198' },
+    { id: 'e11', d: 'M860 264 C860 356 300 356 192 318', l: ['feedback · suggestions', 470, 352] },
+  ];
+
+  let mapSeq = 0;
+  function renderMap(el, interactive) {
+    const k = 'm' + (mapSeq++);
+    const mk = (id, cls) => `<marker id="${k}${id}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="arrow ${cls}" d="M0 0L10 5L0 10z"/></marker>`;
+    let svg = `<svg viewBox="0 0 960 372" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="System map"><defs>${mk('a', '')}${mk('p', 'paid')}${mk('s', 'spot')}</defs>`;
+    for (const e of EDGES) {
+      const m = e.c === 'paid' ? 'p' : e.c === 'spot' ? 's' : 'a';
+      svg += `<g data-edge="${e.id}"><path class="edge ${e.c || ''}" d="${e.d}" marker-end="url(#${k}${m})"/>`;
+      if (e.l) svg += `<text class="lbl ${e.c || ''}" x="${e.l[1]}" y="${e.l[2]}">${esc(e.l[0])}</text>`;
+      svg += `</g>`;
+    }
+    for (const n of NODES) {
+      const a = interactive ? ` tabindex="0" role="button" aria-label="${esc(n.t)}"` : '';
+      svg += `<g class="node ${n.cls || ''}" data-node="${n.id}"${a}><rect class="box" x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" rx="10"/>`;
+      svg += `<text class="t" x="${n.x + 14}" y="${n.y + 26}">${esc(n.t)}</text>`;
+      if (n.s) svg += `<text class="s" x="${n.x + 14}" y="${n.y + 45}">${esc(n.s)}</text>`;
+      if (n.m) svg += `<text class="m" x="${n.x + 14}" y="${n.y + 45}">${esc(n.m)}</text>`;
+      if (n.tables) n.tables.forEach((t, i) => { svg += `<text class="m" x="${n.x + 14}" y="${n.y + 46 + i * 18}">${t}</text>`; });
+      svg += `</g>`;
+    }
+    el.innerHTML = svg + '</svg>';
+    return {
+      highlight(nodes, edges) {
+        $$('[data-node]', el).forEach((g) => {
+          const on = !nodes || nodes.includes(g.dataset.node);
+          g.classList.toggle('dim', !on); g.classList.toggle('lit', !!nodes && on);
+        });
+        $$('[data-edge]', el).forEach((g) => g.classList.toggle('dim', !!edges && !edges.includes(g.dataset.edge)));
+      },
+    };
+  }
+
+  // Intro map: click to explain
+  const introMap = $('#map-intro');
+  renderMap(introMap, true);
+  const pickNode = (g) => {
+    const n = NODES.find((x) => x.id === g.dataset.node);
+    $$('[data-node]', introMap).forEach((x) => x.classList.toggle('sel', x === g));
+    $('#node-info').innerHTML = `<b>${esc(n.t)}</b>${esc(n.info)}`;
+  };
+  introMap.addEventListener('click', (e) => { const g = e.target.closest('[data-node]'); if (g) pickNode(g); });
+  introMap.addEventListener('keydown', (e) => {
+    const g = e.target.closest('[data-node]');
+    if (g && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); pickNode(g); }
+  });
+
+  /* ================= LAB 1.1 RUN STEPPER ================= */
+  const STEPS = [
+    { when: '12:00', sub: 'cron', t: 'The cron fires', p: 'GitHub starts a fresh VM, installs dependencies, and runs scraper/index.ts.', n: ['cron', 'scraper'], e: ['e1'] },
+    { when: '12:00', sub: 'setup', t: 'Load the work', p: 'Read every active theater that has a URL from Supabase, and the titles of open scraper-issue issues from GitHub.', n: ['scraper', 'db', 'issues'], e: ['e5', 'e7'] },
+    { when: '12:00', sub: 'settle', t: 'Settle what yesterday left owed', p: 'Any scrape_batches row still pending: collect it if it has ended, cancel it if it hasn’t. Always before anything new is submitted.', n: ['scraper', 'claude', 'db'], e: ['e4', 'e5'] },
+    { when: '12:00', sub: 'issues', t: 'File “Missing audition URL” issues', p: 'For active theaters whose URL is null. Titles are de-duplicated against the open issues.', n: ['scraper', 'issues'], e: ['e7'] },
+    { when: '+0–6m', sub: 'fetch', t: 'Fetch every page, 1 second apart', p: '404 → deactivate + issue. Unchanged fingerprint → skip and re-stamp. Otherwise → build a parse request. (Lectures 2–3)', n: ['scraper', 'sites'], e: ['e3'] },
+    { when: '+6m', sub: 'submit', t: 'Submit one batch', p: 'One Message Batch with a request per queued theater, then immediately insert the scrape_batches row (pending) and the scrape_runs row.', n: ['scraper', 'claude', 'db'], e: ['e4', 'e5'] },
+    { when: '≤ +96m', sub: 'poll', t: 'Poll every 30 seconds', p: 'Up to 90 minutes. If the batch is still running when time is up, exit cleanly: tomorrow’s run will collect it.', n: ['scraper', 'claude'], e: ['e4'] },
+    { when: 'on end', sub: 'collect', t: 'Collect', p: 'Replace each theater’s listings where the answer came back, close issues for recovered pages, record the cost. (Lecture 6)', n: ['scraper', 'claude', 'db', 'issues'], e: ['e4', 'e5', 'e7'] },
+    { when: 'after', sub: 'watchdog', t: 'The watchdog checks', p: 'freshness.ts reads the newest scraped_at. Over 48 hours old → file “Listings are stale”. (Lecture 9)', n: ['cron', 'watchdog', 'db', 'issues'], e: ['e2', 'e6', 'e8'] },
+    { when: '≤ 1h', sub: 'site', t: 'The site picks it up', p: 'Pages are cached for an hour, so the new rows reach visitors within the hour.', n: ['visitors', 'web', 'db'], e: ['e9', 'e10'] },
+  ];
+  const runMap = renderMap($('#map-run'), false);
+  let step = 0, seenMax = 0, timer = null;
+  const dots = $('#step-dots');
+  dots.innerHTML = STEPS.map(() => '<i></i>').join('');
+  function drawStep() {
+    const s = STEPS[step];
+    seenMax = Math.max(seenMax, step);
+    $('#step-card').innerHTML = `<div class="when">${esc(s.when)}<small>step ${step + 1} of ${STEPS.length}</small></div><div><b>${esc(s.t)}</b><p>${esc(s.p)}</p></div>`;
+    runMap.highlight(s.n, s.e);
+    $$('i', dots).forEach((d, i) => { d.className = i === step ? 'on' : i <= seenMax ? 'seen' : ''; });
+    $('#step-prev').disabled = step === 0;
+    $('#step-next').textContent = step === STEPS.length - 1 ? 'Start over' : 'Next →';
+  }
+  const stopPlay = () => { clearInterval(timer); timer = null; $('#step-play').textContent = '▶ Play'; };
+  $('#step-next').onclick = () => { step = step === STEPS.length - 1 ? 0 : step + 1; drawStep(); };
+  $('#step-prev').onclick = () => { if (step > 0) { step--; drawStep(); } };
+  $('#step-play').onclick = () => {
+    if (timer) return stopPlay();
+    $('#step-play').textContent = '❚❚ Pause';
+    timer = setInterval(() => { if (step === STEPS.length - 1) return stopPlay(); step++; drawStep(); }, 2200);
+  };
+  drawStep();
+
+  /* ================= LAB 2.1 FETCH ================= */
+  const FETCH = [
+    { k: '404', label: 'HTTP 404', v: 'Deactivate', c: 'drop', p: 'The page doesn’t exist. is_active is set to false and a “Broken page” issue is filed (unless one is already open). The theater is skipped by future runs until someone repairs it.', code: 'if (status === 404) deactivateTheater(...)' },
+    { k: 'soft', label: '200, says “Page not found”', v: 'Deactivate', c: 'drop', p: 'A soft 404: the server said 200, but the first 2,000 characters match PAGE_NOT_FOUND_RE. Treated exactly like a real 404.', code: 'PAGE_NOT_FOUND_RE.test(pageText.slice(0, 2_000))' },
+    { k: '403', label: 'HTTP 403 (Cloudflare)', v: 'No change', c: 'keep', p: 'Bot protection blocked us. That says nothing about whether the page exists, so this counts as a fetch failure: the theater stays active, its listings stay, and it’s retried tomorrow.', code: 'else if (!pageText) fetchFailed++' },
+    { k: 'timeout', label: 'Timeout after 10s', v: 'No change', c: 'keep', p: 'Same as any other failure to read: counted in fetch_failed, nothing in the database changes.', code: 'AbortError → { text: null, status: 0 }' },
+    { k: 'ok', label: '200 with audition text', v: 'Fingerprint', c: 'info', p: 'Follow up to 2 audition PDFs, join the sources, compute the fingerprint, then skip (unchanged) or queue a parse request. On to Lecture 3.', code: 'fingerprint(text, theater.name, url)' },
+  ];
+  const fseg = $('#fetch-seg');
+  fseg.innerHTML = FETCH.map((f, i) => `<button type="button" data-i="${i}" aria-pressed="${i === 0}">${esc(f.label)}</button>`).join('');
+  const drawFetch = (i) => {
+    const f = FETCH[i];
+    $$('button', fseg).forEach((b) => b.setAttribute('aria-pressed', String(+b.dataset.i === i)));
+    $('#fetch-out').innerHTML = `<span class="chip ${f.c}">${esc(f.label)}</span><div class="verdict ${f.c}">${esc(f.v)}</div><p>${esc(f.p)}</p><div class="log">${esc(f.code)}</div>`;
+  };
+  fseg.onclick = (e) => { const b = e.target.closest('button'); if (b) drawFetch(+b.dataset.i); };
+  drawFetch(0);
+
+  /* ================= LAB 3.1 HASH ================= */
+  async function sha256hex(s) {
+    try {
+      if (window.crypto && crypto.subtle) {
+        const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s));
+        return [...new Uint8Array(buf)].map((x) => x.toString(16).padStart(2, '0')).join('');
+      }
+    } catch (_) { /* fall through */ }
+    // Fallback where SubtleCrypto is unavailable: FNV-1a, for illustration only.
+    let out = '';
+    for (let seed = 0; seed < 2; seed++) {
+      let h = 0x811c9dc5 ^ (seed * 0x9e3779b1);
+      for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
+      out += (h >>> 0).toString(16).padStart(8, '0');
+    }
+    return out;
+  }
+  const PROMPT = 'You are a data extraction assistant for a theater audition aggregator.\nToday’s date is 2000-01-01.\nExtract audition listings from the theater page content provided and return ONLY a JSON object.';
+  let stored = null, current = null;
+  async function hashNow() {
+    const name = $('#h-name').value, url = $('#h-url').value, text = $('#h-text').value;
+    const system = $('#h-prompt').checked ? PROMPT.replace('ONLY', 'ONLY and EXACTLY') : PROMPT;
+    const request = { model: 'claude-haiku-4-5-20251001', max_tokens: 8192, system, messages: [{ role: 'user', content: `Theater: ${name}\n\n[CONTENT]\n${text}\n[/CONTENT]` }] };
+    current = (await sha256hex(JSON.stringify({ url, request }))).slice(0, 16);
+    drawHash();
+  }
+  function drawHash() {
+    const days = +$('#h-days').value, issue = $('#h-issue').checked;
+    $('#h-days-l').textContent = days === 0 ? 'today' : days === 1 ? '1 day ago' : `${days} days ago`;
+    $('#h-now').textContent = current;
+    $('#h-stored').textContent = stored ?? 'null';
+    const same = stored === current;
+    $('#h-now').className = 'hash ' + (stored ? (same ? 'match' : 'diff') : '');
+    let reason = null;
+    if (issue) reason = 'open tracker issue';
+    else if (!stored) reason = 'no previous parse on record';
+    else if (!same) reason = 'content changed';
+    else if (!(days < 29)) reason = `last parsed ${days} days ago`;
+    $('#h-out').innerHTML = reason
+      ? `<span class="chip drop">reparseReason()</span><div class="verdict drop">Parse</div><p>Queued for the batch: <code>${esc(reason)}</code>.</p>`
+      : `<span class="chip keep">reparseReason() → null</span><div class="verdict keep">Skip</div><p>Unchanged and parsed under 29 days ago. Listings kept, <code>scraped_at</code> re-stamped. No tokens spent.</p>`;
+  }
+  ['#h-name', '#h-url', '#h-text'].forEach((s) => $(s).addEventListener('input', hashNow));
+  $('#h-prompt').addEventListener('change', hashNow);
+  $('#h-days').addEventListener('input', drawHash);
+  $('#h-issue').addEventListener('change', drawHash);
+  $('#h-store').onclick = () => { stored = current; $('#h-days').value = 0; drawHash(); };
+  hashNow().then(() => { stored = current; drawHash(); });
+
+  /* ================= LAB 4.1 EXTRACT ================= */
+  const P = (o) => JSON.stringify(o, null, 2);
+  const PRESETS = [
+    { label: 'Clean answer', stop: 'end_turn', raw: P({ auditions: [{ show_name: 'Into the Woods', audition_dates: 'Saturday January 16, 10am–2pm', audition_date_start: '2027-01-16', audition_date_end: '2027-01-16', performance_dates: 'March 2027', performance_date_end: '2027-03-31', is_paid: false, non_union_ok: true, housing: 'unknown', is_expired: false }] }) },
+    { label: 'Season with shows[]', stop: 'end_turn', raw: P({ auditions: [{ show_name: '2027 Professional Company', audition_dates: 'February 6–7', audition_date_start: '2027-02-06', audition_date_end: '2027-02-07', performance_dates: 'Summer 2027', performance_date_end: '2027-08-31', is_paid: true, non_union_ok: true, housing: 'yes', is_expired: false, shows: [{ show_name: 'BEAUTIFUL', performance_dates: 'June 2027', performance_date_end: '2027-06-30' }, { show_name: 'HAIRSPRAY', performance_dates: 'July 2027', performance_date_end: '2027-07-31' }, { show_name: 'ELF', performance_dates: 'August 2027', performance_date_end: '2027-08-31' }] }] }) },
+    { label: 'Prose around JSON', stop: 'end_turn', raw: 'Sure! Here are the auditions I found:\n\n{"auditions":[{"show_name":"Annie","audition_dates":"Rolling through March","audition_date_start":null,"audition_date_end":null,"performance_dates":"May 2027","performance_date_end":"2027-05-31","is_paid":null,"non_union_ok":true,"housing":"unknown","is_expired":false}]}\n\nLet me know if you need anything else.' },
+    { label: 'Cut off at max_tokens', stop: 'max_tokens', raw: '{"auditions":[{"show_name":"Hamlet","audition_dates":"Jan 9","audition_date_start":"2027-01-09","audition_date_end":"2027-01-09","performance_dates":"April 2027","performance_date_end":"2027-04-30","is_paid":true,"non_union_ok":false,"housing":"no","is_expired":false},{"show_name":"The Wiz","audition_dates":"Jan 23–24","audition_date_st' },
+    { label: 'Messy fields', stop: 'end_turn', raw: P({ auditions: [{ show_name: 'Cabaret', audition_dates: 'Jan 15', audition_date_start: 'Jan 15 2027', audition_date_end: '2027-1-15', performance_dates: null, performance_date_end: null, is_paid: 'yes', non_union_ok: 'maybe', housing: 'provided', is_expired: 'no' }, { show_name: null, audition_dates: null, audition_date_start: null, audition_date_end: null, housing: 'unknown', is_expired: false }] }) },
+    { label: 'Nothing listed', stop: 'end_turn', raw: P({ auditions: [] }) },
+  ];
+  const xseg = $('#x-presets');
+  xseg.innerHTML = PRESETS.map((p, i) => `<button type="button" data-i="${i}" aria-pressed="${i === 0}">${esc(p.label)}</button>`).join('');
+  const isoDate = (v) => (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null);
+  function expandShows(raw) {
+    if (!raw || typeof raw !== 'object') return [raw];
+    const { shows, ...shared } = raw;
+    if (!Array.isArray(shows)) return [shared];
+    const named = shows.filter((s) => s && typeof s === 'object' && typeof s.show_name === 'string' && s.show_name.trim() !== '');
+    if (named.length === 0) return [shared];
+    return named.map((s) => ({ ...shared, show_name: s.show_name, performance_dates: s.performance_dates ?? null, performance_date_end: s.performance_date_end ?? null }));
+  }
+  function validateAudition(a) {
+    if (!a || typeof a !== 'object') return null;
+    const row = {
+      show_name: typeof a.show_name === 'string' ? a.show_name.slice(0, 500) : null,
+      audition_dates: typeof a.audition_dates === 'string' ? a.audition_dates.slice(0, 500) : null,
+      audition_date_start: isoDate(a.audition_date_start),
+      audition_date_end: isoDate(a.audition_date_end),
+      performance_dates: typeof a.performance_dates === 'string' ? a.performance_dates.slice(0, 500) : null,
+      performance_date_end: isoDate(a.performance_date_end),
+      is_paid: typeof a.is_paid === 'boolean' ? a.is_paid : null,
+      non_union_ok: typeof a.non_union_ok === 'boolean' ? a.non_union_ok : null,
+      housing: a.housing === 'yes' ? 'yes' : a.housing === 'no' ? 'no' : 'unknown',
+      is_expired: a.is_expired === true,
+    };
+    const named = row.show_name !== null && row.show_name.trim() !== '';
+    const dated = row.audition_dates !== null || row.audition_date_start !== null || row.audition_date_end !== null;
+    return named || dated ? row : null;
+  }
+  function extractAuditions(raw, stop) {
+    const log = [];
+    if (stop === 'max_tokens') log.push('→ response hit the 8192-token ceiling, so its JSON is cut off and none of this page’s listings can be read');
+    const fail = (why) => { log.push(`→ unreadable response, ${why}`); return { result: null, log }; };
+    if (!raw.trim()) return fail('no content blocks');
+    const m = raw.match(/\{[\s\S]*\}/);
+    if (!m) return fail('no JSON object in it');
+    let parsed;
+    try { parsed = JSON.parse(m[0]); } catch (e) { return fail(`invalid JSON (${e.message})`); }
+    const items = parsed && parsed.auditions;
+    if (!Array.isArray(items)) return fail('JSON has no "auditions" array');
+    const expanded = items.flatMap(expandShows);
+    if (expanded.length > items.length) log.push(`→ fanned ${items.length} entr${items.length === 1 ? 'y' : 'ies'} out to ${expanded.length} via shows[]`);
+    const valid = expanded.map(validateAudition).filter(Boolean);
+    const dropped = expanded.length - valid.length;
+    if (dropped > 0) log.push(`→ dropped ${dropped} of ${expanded.length} returned listing(s) with neither a show name nor a date`);
+    return { result: valid, log };
+  }
+  const v = (x) => (x === null ? '<span style="color:var(--ink-2)">null</span>' : esc(String(x)));
+  function drawExtract() {
+    const { result, log } = extractAuditions($('#x-raw').value, $('#x-stop').value);
+    let h;
+    if (result === null) {
+      h = `<span class="chip keep">returns null</span><div class="verdict keep">Listings kept</div><p>We can’t tell what the page says, so collect leaves the theater’s existing rows untouched.</p>`;
+    } else if (result.length === 0) {
+      h = `<span class="chip drop">returns []</span><div class="verdict drop">Listings cleared</div><p>The model read the page and found nothing, so collect deletes this theater’s rows.</p>`;
+    } else {
+      h = `<span class="chip drop">returns ${result.length} row${result.length > 1 ? 's' : ''}</span><div class="verdict drop">Listings replaced</div>
+        <div class="scroll" style="margin:8px 0 0"><table class="mini"><thead><tr><th>show_name</th><th>start</th><th>end</th><th>is_paid</th><th>housing</th></tr></thead><tbody>${
+          result.map((r) => `<tr><td>${v(r.show_name)}</td><td>${v(r.audition_date_start)}</td><td>${v(r.audition_date_end)}</td><td>${v(r.is_paid)}</td><td>${v(r.housing)}</td></tr>`).join('')
+        }</tbody></table></div>`;
+    }
+    h += `<div class="log">${log.length ? esc(log.join('\n')) : '→ (no warnings)'}</div>`;
+    $('#x-out').innerHTML = h;
+  }
+  const loadPreset = (i) => {
+    $$('button', xseg).forEach((b) => b.setAttribute('aria-pressed', String(+b.dataset.i === i)));
+    $('#x-raw').value = PRESETS[i].raw; $('#x-stop').value = PRESETS[i].stop; drawExtract();
+  };
+  xseg.onclick = (e) => { const b = e.target.closest('button'); if (b) loadPreset(+b.dataset.i); };
+  $('#x-raw').addEventListener('input', () => { $$('button', xseg).forEach((b) => b.setAttribute('aria-pressed', 'false')); drawExtract(); });
+  $('#x-stop').addEventListener('change', drawExtract);
+  loadPreset(0);
+
+  /* ================= LAB 5.1 BATCH TIMING ================= */
+  const BT = [5, 25, 60, 89, 120, 240, 600, 1200, 1440];
+  const fmt = (m) => (m < 60 ? `${m} min` : m % 60 === 0 ? `${m / 60} h` : `${Math.floor(m / 60)} h ${m % 60} min`);
+  function drawBatch() {
+    const mins = BT[+$('#b-r').value];
+    $('#b-l').textContent = fmt(mins);
+    const nextRunAfterSubmit = 24 * 60 - 6; // tomorrow's run starts ~24h after today's, batch was submitted at +6m
+    let rows, verdict, c, p;
+    if (mins <= 90) {
+      rows = [['Day 1, +6m', 'submitted → pending'], [`Day 1, +${fmt(6 + mins)}`, 'poll sees “ended” → collectBatch() → collected']];
+      verdict = 'Collected today'; c = 'keep';
+      p = 'The run sees its own results and writes them before it exits. This is the usual case.';
+    } else if (mins < nextRunAfterSubmit) {
+      rows = [['Day 1, +6m', 'submitted → pending'], ['Day 1, +96m', '90-minute poll budget used up → run exits cleanly, row stays pending'], [`Day 1, +${fmt(6 + mins)}`, 'batch ends, nobody is listening'], ['Day 2, 12:00', 'resolveOwedBatches(): hasEnded → collectBatch() → collected, then today’s fetch begins']];
+      verdict = 'Collected tomorrow'; c = 'lilac';
+      p = 'Not a failure. Yesterday’s listings stay up a day longer, and the batch is written before tomorrow’s run submits anything, so it can never land on top of fresher data.';
+    } else {
+      rows = [['Day 1, +6m', 'submitted → pending'], ['Day 1, +96m', 'run exits, row stays pending'], ['Day 2, 12:00', 'resolveOwedBatches(): still processing → cancelBatch() → cancelled']];
+      verdict = 'Cancelled'; c = 'drop';
+      p = 'Today’s run is about to fetch fresher pages, so racing the old batch buys nothing. Spend already incurred is sunk; cancelling stops any requests that haven’t run.';
+    }
+    $('#b-out').innerHTML = `<div class="verdict ${c}">${verdict}</div><div class="tl" style="margin:10px 0">${rows.map((r) => `<div class="tl-row"><b>${esc(r[0])}</b><span>${esc(r[1])}</span></div>`).join('')}</div><p>${p}</p>`;
+  }
+  $('#b-r').addEventListener('input', drawBatch);
+  drawBatch();
+
+  /* ================= LAB 6.1 COLLECT ================= */
+  const OLD = [['a1f…', 'Hamlet', '2027-01-09'], ['b7c…', 'Annie', 'null'], ['c22…', 'The Wiz', '2027-01-23']];
+  const NEW = [['d90…', 'Annie', '2027-02-13'], ['e4b…', 'Cabaret', '2027-02-20']];
+  const tableHtml = (rows, cls) => `<thead><tr><th>id</th><th>show_name</th><th>audition_date_start</th></tr></thead><tbody>${rows.map((r) => `<tr class="${cls || ''}"><td>${r[0]}</td><td>${esc(r[1])}</td><td>${esc(r[2])}</td></tr>`).join('')}</tbody>`;
+  $('#c-before').innerHTML = tableHtml(OLD);
+  const COLLECT = [
+    { label: 'errored', v: 'Kept', c: 'keep', rows: 'old', p: 'The request itself failed. That tells us nothing about the theater, so its rows stay exactly as they were. summary.failed++', fp: false },
+    { label: 'unreadable answer (null)', v: 'Kept', c: 'keep', rows: 'old', p: 'The answer came back but couldn’t be parsed, for example cut off at max_tokens. Same treatment as an error. summary.unreadable++', fp: false },
+    { label: 'deactivated since submit', v: 'Kept', c: 'keep', rows: 'old', p: 'Someone deactivated Riverside between submit and collect. The result is discarded (but still billed). summary.skipped++', fp: false },
+    { label: 'succeeded, []', v: 'Cleared', c: 'drop', rows: 'none', p: 'The model read the page and found no auditions. DELETE where theater_id = Riverside; nothing inserted.', fp: true },
+    { label: 'succeeded, 2 listings', v: 'Replaced', c: 'drop', rows: 'new', p: 'DELETE all of Riverside’s rows, INSERT the two new ones with scraped_at = now(). Note that Annie gets a new id: ids are not stable across days.', fp: true },
+  ];
+  const cseg = $('#c-seg');
+  cseg.innerHTML = COLLECT.map((c, i) => `<button type="button" data-i="${i}" aria-pressed="${i === 4}">${esc(c.label)}</button>`).join('');
+  let cSel = 4;
+  function drawCollect() {
+    const c = COLLECT[cSel], issue = $('#c-issue').checked;
+    $$('button', cseg).forEach((b) => b.setAttribute('aria-pressed', String(+b.dataset.i === cSel)));
+    let table;
+    if (c.rows === 'old') table = tableHtml(OLD);
+    else if (c.rows === 'none') table = tableHtml(OLD, 'gone');
+    else table = tableHtml(OLD, 'gone').replace('</tbody>', '') + NEW.map((r) => `<tr class="new"><td>${r[0]}</td><td>${esc(r[1])}</td><td>${esc(r[2])}</td></tr>`).join('') + '</tbody>';
+    const extras = [];
+    extras.push(c.fp ? '✓ parsed_hash / parsed_at recorded, so tomorrow can skip if unchanged' : '✗ fingerprint not recorded, so tomorrow parses again');
+    if (issue) {
+      if (c.rows === 'new') extras.push('✓ “Broken page” issue: comment posted and issue closed (page recovered)');
+      else if (c.rows === 'none') extras.push('• “Broken page” issue left open: reads but lists nothing, could be the wrong page');
+      else extras.push('• “Broken page” issue untouched');
+    }
+    $('#c-after').innerHTML = `<b style="font:700 11px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-2)">auditions, after</b><div class="verdict ${c.c}">${c.v}</div><div class="scroll" style="margin:8px 0 0"><table class="mini">${table}</table></div><p>${esc(c.p)}</p><div class="log">${esc(extras.join('\n'))}</div>`;
+  }
+  cseg.onclick = (e) => { const b = e.target.closest('button'); if (b) { cSel = +b.dataset.i; drawCollect(); } };
+  $('#c-issue').addEventListener('change', drawCollect);
+  drawCollect();
+
+  /* ================= LAB 7.1 ROLES ================= */
+  const PERMS = {
+    anon: { theaters: [['read', 'keep'], ['write', 'past']], auditions: [['read', 'keep'], ['write', 'past']], scrape_batches: [['no access', 'drop']], scrape_runs: [['no access', 'drop']] },
+    service: { theaters: [['read', 'keep'], ['write', 'keep']], auditions: [['read', 'keep'], ['write', 'keep']], scrape_batches: [['read', 'keep'], ['write', 'keep']], scrape_runs: [['read', 'keep'], ['write', 'keep']] },
+  };
+  const ROLE_TXT = {
+    anon: 'The browser’s key. RLS is on everywhere. theaters and auditions have a <code>select using (true)</code> policy, so anyone can read them, on purpose. There are no write policies, and the two bookkeeping tables have no policy at all, so the anon key gets nothing back from them.',
+    service: 'Used by the scraper and by server actions. It bypasses RLS, but Postgres still checks table <b>grants</b> first. That’s why <code>schema.sql</code> grants <code>update</code> on theaters and <code>select, insert, update</code> on both bookkeeping tables explicitly.',
+  };
+  const rseg = $('#role-seg');
+  function drawRole(role) {
+    $$('button', rseg).forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.role === role)));
+    $$('.perm').forEach((el) => { el.innerHTML = PERMS[role][el.dataset.t].map(([t, c]) => `<span class="chip ${c}">${t}</span>`).join(''); });
+    $('#role-out').innerHTML = `<p style="margin:0">${ROLE_TXT[role]}</p>`;
+  }
+  rseg.onclick = (e) => { const b = e.target.closest('button'); if (b) drawRole(b.dataset.role); };
+  drawRole('anon');
+
+  /* ================= LAB 8.1 EXPIRY ================= */
+  const DOPTS = [['null', 'null'], ['-10', '10 days ago'], ['0', 'today'], ['10', 'in 10 days']];
+  ['#e-end', '#e-start', '#e-perf'].forEach((s, i) => {
+    $(s).innerHTML = DOPTS.map(([val, l]) => `<option value="${val}">${l}</option>`).join('');
+    $(s).value = ['null', 'null', '10'][i];
+  });
+  function classify() {
+    const g = (s) => ($(s).value === 'null' ? null : +$(s).value);
+    const end = g('#e-end'), start = g('#e-start'), perf = g('#e-perf');
+    const scr = $('#e-scr').value === 'null' ? null : +$('#e-scr').value;
+    let up, rule;
+    if (end !== null) { up = end >= 0; rule = up ? 'Rule 1: audition_date_end ≥ today' : 'audition_date_end < today'; }
+    else if (start !== null) { up = start >= 0; rule = up ? 'Rule 2: no end date, audition_date_start ≥ today' : 'no end date, audition_date_start < today'; }
+    else {
+      const seasonOk = perf === null || perf >= 0;
+      const fresh = scr === null || scr <= 14;
+      up = seasonOk && fresh;
+      if (up) rule = 'Rule 3: undated, the run hasn’t ended' + (perf === null ? ' (or isn’t known)' : '') + ', and the row is fresh' + (scr === null ? ' (never written, so not evidence of staleness)' : ' (≤ 14 days behind)');
+      else if (!seasonOk) rule = 'Undated, and performance_date_end has passed: a closed season can’t still be casting';
+      else rule = 'Undated and stale: scraped_at is more than 14 days behind the newest scrape, so the scraper has stopped refreshing it';
+    }
+    const datedNote = end !== null || start !== null ? '<p>This row has an audition date, so staleness never applies: the date says everything.</p>' : '';
+    $('#e-out').innerHTML = `<span class="chip ${up ? 'keep' : 'past'}">${up ? 'upcomingFilter' : 'pastFilter'}</span><div class="verdict ${up ? 'keep' : ''}">${up ? 'Upcoming · /' : 'Past · /past'}</div><p>${esc(rule)}.</p>${datedNote}`;
+  }
+  ['#e-end', '#e-start', '#e-perf', '#e-scr'].forEach((s) => $(s).addEventListener('change', classify));
+  classify();
+
+  /* ================= QUIZZES ================= */
+  const Q = {
+    intro: { q: 'Which component does the website talk to directly?', o: ['The scraper', 'GitHub Actions', 'Supabase', 'Claude'], a: 2, x: 'Only Supabase. The two programs never talk to each other; the database is the interface. That’s why the site can be redeployed without touching the scraper, and the other way round.' },
+    daily: { q: 'The run starts and finds yesterday’s batch still processing. What does it do?', o: ['Waits for it to finish, then continues', 'Collects whichever results are ready so far', 'Cancels it, then fetches and submits a fresh batch', 'Skips today’s run'], a: 2, x: 'Today’s pages are fresher than the ones that batch was built from, so racing it buys nothing and risks stale data landing on fresh. If it had <b>ended</b>, the run would collect it first.' },
+    fetch1: { q: 'A theater’s site starts returning HTTP 403 from Cloudflare. What happens?', o: ['Counted as a fetch failure; nothing in the database changes', 'Deactivated, and a Broken page issue is filed', 'Its listings are cleared', 'The 403 page is sent to Claude anyway'], a: 0, x: 'Only a 404 or soft 404 deactivates. A 403 means we can’t read the page, not that it’s gone. Its dated listings stay; undated ones age off the front page after 14 days (Lecture 8).' },
+    fetch2: { q: 'Why are linked PDFs only fetched after the page passes the 404 checks?', o: ['PDFs need the page’s cookies', 'A dead page’s leftover links aren’t worth downloading', 'The Batches API requires the page first', 'It doesn’t matter; it’s arbitrary'], a: 1, x: 'If the page is gone, the theater is about to be deactivated. Spending up to 60 seconds downloading its stale packets would be wasted work.' },
+    skip1: { q: 'You change one word in the system prompt and merge. What happens on the next run?', o: ['Only pages whose text changed are re-parsed', 'Nothing until each theater’s 6-day re-parse', 'The run fails until someone bumps a version string', 'Every theater is re-parsed once, because every fingerprint changes'], a: 3, x: 'The fingerprint hashes the whole request, prompt included. Try it in Lab 3.1 by ticking “Edit one word of the system prompt”. Expect one expensive run after any prompt or model change.' },
+    skip2: { q: 'Why is parsed_hash written only after the listings are written successfully?', o: ['So a failed write is retried tomorrow instead of being skipped as “unchanged”', 'Because Supabase requires that order', 'To keep scrape_runs accurate', 'It’s faster'], a: 0, x: 'If the hash were recorded first and the insert failed, tomorrow’s run would see a matching hash and skip the theater, leaving it broken for up to a month.' },
+    parse1: { q: 'extractAuditions() can return null or []. Which one deletes a theater’s listings?', o: ['null', 'Both', '[]', 'Neither'], a: 2, x: '<b>[]</b> means “read the page, found nothing”, so clearing is correct. <b>null</b> means “couldn’t read the answer”, which tells us nothing, so the listings are kept.' },
+    parse2: { q: 'Why does the scraped page text go in the user turn and never in the system prompt?', o: ['The system prompt has a length limit', 'It limits prompt injection from hostile page content', 'The Batches API requires it', 'It’s cheaper'], a: 1, x: 'Instructions live in the trusted system prompt; untrusted content is fenced in the user turn. The second line of defence is validating everything that comes back.' },
+    batch1: { q: 'Why is the scrape_batches row inserted right after submitting, before the first poll?', o: ['So the website can show progress', 'Because the Batches API requires it', 'To make polling faster', 'So a crash can’t orphan a batch that’s already been paid for'], a: 3, x: 'If the run died between submit and record, nobody would know the batch existed. The window is kept as small as the code can make it.' },
+    batch2: { q: 'A batch takes 3 hours to finish. When do its listings reach the database?', o: ['After 3 hours, written by the same run', 'The next morning, collected by the next run before it submits', 'Never; it’s cancelled', 'After 24 hours, when the API expires it'], a: 1, x: 'The run gives up waiting at 90 minutes and leaves the row pending. The next run’s first job is to collect it. Set the slider in Lab 5.1 to 4 h to see it.' },
+    collect1: { q: 'A theater with 40 auditions gets an answer cut off at max_tokens. What happens to its listings?', o: ['Cleared', 'Replaced with whichever auditions did parse', 'Kept as they were', 'The theater is deactivated'], a: 2, x: 'Truncated JSON can’t be parsed at all, so extractAuditions returns null and the rows are kept. Before this fix, it wiped exactly the theaters with the most auditions.' },
+    collect2: { q: 'A theater with an open “Broken page” issue parses successfully but returns zero auditions. What happens to the issue?', o: ['Left open: a page that lists nothing might be the wrong page', 'Closed automatically', 'Relabelled needs-playwright', 'A second issue is filed'], a: 0, x: 'Only a page that yields at least one listing counts as recovered. An empty page is a judgement call for a person, so the issue stays open.' },
+    data1: { q: 'The browser’s anon key runs <code>select * from scrape_runs</code>. What comes back?', o: ['Every row', 'Only today’s row', 'Nothing: RLS is on and there’s no policy that allows it', 'A GitHub issue is filed'], a: 2, x: 'With RLS on and no policy, the anon role simply sees no rows. Internal bookkeeping stays private.' },
+    data2: { q: 'service_role bypasses RLS. So why did theater deactivations fail silently for months?', o: ['RLS blocked them', 'The scraper used the anon key', 'The theater ids were wrong', 'service_role lacked the table-level UPDATE grant, and the error was discarded'], a: 3, x: 'Two separate locks: grants first, then RLS. Bypassing one doesn’t bypass the other. And because the code ignored the returned error, nobody noticed until the code was changed to check it.' },
+    read1: { q: 'An undated listing hasn’t been refreshed in 20 days, but the rest of the site was scraped this morning. Where does it show?', o: ['Upcoming', 'Past', 'Hidden entirely', 'Depends on is_expired'], a: 1, x: 'It’s more than 14 days behind the newest scrape, so the scraper has evidently stopped refreshing it (a bot wall, an unreadable page, deactivation). It moves to /past.' },
+    read2: { q: 'The whole scraper has been down for 20 days. Where do undated listings show?', o: ['Past, because they’re all stale', 'Hidden', 'Upcoming, because staleness is measured against the newest scrape, not today', 'The site shows an error'], a: 2, x: 'Every row is equally old, so none is singled out. A site-wide outage is the watchdog’s job, and it would have filed “Listings are stale” after 48 hours.' },
+    ops1: { q: 'A prompt bug makes every theater parse to []. The run is green. Which alarm catches it?', o: ['A Broken page issue per theater', '“Listings are stale”, because no row gets a fresh scraped_at', 'The Actions run turns red', 'Nothing; it’s silent'], a: 1, x: 'Every theater’s rows are deleted and nothing is inserted, so the newest scraped_at stops moving. Here the table is empty, so the watchdog fires on that same run.' },
+    f1: { q: 'Which of these is the only cost that grows with each run?', o: ['GitHub Actions minutes', 'The Claude batch', 'Fetching pages', 'Supabase reads'], a: 1, x: 'Actions is free on a public repo and fetching is free. The batch is the bill, which is why both batching (half price) and skipping unchanged pages exist.' },
+    f2: { q: 'Which batch result is allowed to overwrite a theater’s listings?', o: ['Any result', 'Only results with at least one audition', 'A succeeded, readable answer, even an empty one', 'Only results collected the same day'], a: 2, x: 'Readable means we know what the page says. Empty and non-empty answers both replace the rows. Errors, unreadable answers and discarded results never do.' },
+    f3: { q: 'What makes every fingerprint change when the prompt changes?', o: ['A PROMPT_VERSION constant', 'A database migration', 'Nothing does; you must clear parsed_hash by hand', 'The hash covers the full request built by buildParseRequest'], a: 3, x: 'Hashing the request itself means the cache key changes whenever the request would. No constant to remember to bump.' },
+    f4: { q: 'Why doesn’t the app read is_expired?', o: ['It’s a snapshot from parse time that nothing updates as dates pass', 'It’s always false', 'RLS hides it', 'The column was dropped'], a: 0, x: 'Derive state, don’t store it. Freshness is computed from the date columns on every read.' },
+  };
+  const answered = {};
+  const total = Object.keys(Q).length;
+  const drawScore = () => {
+    const vals = Object.values(answered);
+    $('#score').innerHTML = `Quiz <b>${vals.filter(Boolean).length}</b>/${vals.length} of ${total}`;
+  };
+  $$('[data-quiz]').forEach((el) => {
+    const key = el.dataset.quiz, d = Q[key];
+    el.innerHTML = `<div class="quiz-h">Check yourself</div><p class="quiz-q">${d.q}</p><div class="opts">${
+      d.o.map((o, i) => `<button type="button" class="opt" data-i="${i}"><span>${'ABCD'[i]}</span><span>${o}</span></button>`).join('')
+    }</div><div class="explain" hidden></div>`;
+    el.addEventListener('click', (e) => {
+      const b = e.target.closest('.opt');
+      if (!b || b.disabled) return;
+      const i = +b.dataset.i, ok = i === d.a;
+      $$('.opt', el).forEach((o) => { o.disabled = true; if (+o.dataset.i === d.a) o.classList.add('right'); });
+      if (!ok) b.classList.add('wrong');
+      const ex = $('.explain', el);
+      ex.innerHTML = `<b>${ok ? 'Correct.' : 'Not quite.'}</b> ${d.x}`;
+      ex.hidden = false;
+      answered[key] = ok;
+      drawScore();
+    });
+  });
+  drawScore();
+
+  /* ================= NAVIGATION ================= */
+  const parts = $$('.part');
+  const ids = parts.map((p) => p.id);
+  const label = (i) => (i === 0 ? '··' : String(i).padStart(2, '0'));
+  $('#toc').innerHTML = parts.map((p, i) => `<li><a href="#${p.id}"><span>${label(i)}</span><span>${esc(p.dataset.short)}</span></a></li>`).join('');
+  $('#pills').innerHTML = parts.map((p, i) => `<a href="#${p.id}">${i === 0 ? 'Syllabus' : label(i) + ' ' + esc(p.dataset.short)}</a>`).join('');
+  parts.forEach((p, i) => {
+    const pager = document.createElement('nav');
+    pager.className = 'pager';
+    pager.setAttribute('aria-label', 'Lecture navigation');
+    let h = '';
+    if (i > 0) h += `<a href="#${ids[i - 1]}"><small>← Previous</small><span>${esc(parts[i - 1].dataset.short)}</span></a>`;
+    if (i < parts.length - 1) h += `<a class="next" href="#${ids[i + 1]}"><small>Next →</small><span>${esc(parts[i + 1].dataset.title)}</span></a>`;
+    pager.innerHTML = h;
+    p.appendChild(pager);
+  });
+  function show(id, scroll) {
+    let i = ids.indexOf(id);
+    if (i < 0) i = 0;
+    parts.forEach((p, j) => { p.hidden = j !== i; });
+    $$('#toc a, #pills a').forEach((a) => {
+      const j = ids.indexOf(a.getAttribute('href').slice(1));
+      if (j === i) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+      a.classList.toggle('done', j < i);
+    });
+    $('#progress').style.width = (i / (ids.length - 1)) * 100 + '%';
+    $('#nowtitle').textContent = parts[i].dataset.title;
+    const pill = $('#pills a[aria-current="page"]');
+    if (pill) pill.scrollIntoView({ block: 'nearest', inline: 'center' });
+    if (scroll) window.scrollTo(0, 0);
+    if (ids[i] !== 'daily') stopPlay();
+  }
+  window.addEventListener('hashchange', () => show(location.hash.slice(1), true));
+  document.addEventListener('keydown', (e) => {
+    if (e.target.closest('input, textarea, select, [contenteditable]') || e.metaKey || e.ctrlKey || e.altKey) return;
+    const i = Math.max(0, ids.indexOf(location.hash.slice(1)));
+    if (e.key === 'ArrowRight' && i < ids.length - 1) location.hash = ids[i + 1];
+    if (e.key === 'ArrowLeft' && i > 0) location.hash = ids[i - 1];
+  });
+  show(location.hash.slice(1), false);
+})();
+</script>
+</body>
+</html>
