@@ -23,14 +23,19 @@ const FIXED_DATE = '2000-01-01';
 const HASH_HEX = 16;
 
 /**
- * Re-parse at least this often even if nothing changed. Year-less dates
- * ("January 15") are resolved against today's date, so an unchanged page still
- * deserves a fresh read now and then. Six days rather than seven because
- * parsed_at is stamped at collect time, an hour or so after the run starts: a
- * seven-day cutoff would land a few minutes short on day seven and slip every
- * forced re-parse to day eight.
+ * Re-parse at least this often even if nothing changed: a safety net, so a
+ * date the model resolved wrongly on a page that never changes does not stand
+ * forever. Year-less dates ("January 15") are resolved against today's date,
+ * but under the year rule in parse.ts an unchanged page almost always comes
+ * back with the same dates, so this need not be frequent. It was 6 days until
+ * 2026-12-28, which made the forced re-parse about two-thirds of the daily
+ * parse spend; #201 would narrow it to theaters with year-less listings.
+ *
+ * 29 days for a 30-day cycle because parsed_at is stamped at collect time, an
+ * hour or so after the run starts: a 30-day cutoff would land a few minutes
+ * short on day 30 and slip every forced re-parse to day 31.
  */
-export const REPARSE_AFTER_DAYS = 6;
+export const REPARSE_AFTER_DAYS = 29;
 
 export function fingerprint(text: string, theaterName: string, url: string): string {
   const request = buildParseRequest(text, theaterName, FIXED_DATE);

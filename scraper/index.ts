@@ -164,7 +164,7 @@ async function fetchAll(theaters: Theater[], openIssues: Set<string>): Promise<F
         // Never skip a theater with an open "Broken page" issue: only a parse
         // that yields listings closes it (collectBatch), and a page that came
         // back exactly as it was before it broke would otherwise sit unparsed
-        // -- and the issue open -- until the weekly re-parse.
+        // -- and the issue open -- until the monthly re-parse.
         const reason = hasBrokenIssue ? 'open tracker issue' : reparseReason(theater, hash);
         if (reason === null && await restampListings(theater)) {
           console.log(`  → Unchanged since last parse; listings kept`);

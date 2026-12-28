@@ -291,14 +291,14 @@
   <text x="602" y="228" class="b" style="fill:var(--paid);font-size:20px">≈ $0.0013</text>
 </svg>
 </div>
-<p class="note">Fingerprint = page + PDFs + name + URL + instructions. Any change re-parses. Always re-parsed weekly, and whenever a Broken-page issue is open.</p>
+<p class="note">Fingerprint = page + PDFs + name + URL + instructions. Any change re-parses. Always re-parsed monthly, and whenever a Broken-page issue is open.</p>
 
 <div class="card" style="margin-top:14px">
   <div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap">
     <b>If <span id="hitv">60</span>% of pages are unchanged on a given day…</b>
     <span class="key" style="margin:0"><span><i style="background:var(--free)"></i>skipped</span><span><i style="background:var(--c2)"></i>sent to Claude</span></span>
   </div>
-  <input id="hit" type="range" min="0" max="85" step="5" value="60" aria-label="Share of pages unchanged">
+  <input id="hit" type="range" min="0" max="95" step="5" value="60" aria-label="Share of pages unchanged">
   <div class="waffle" id="waffle" aria-hidden="true"></div>
   <div class="readout">
     <div class="g"><b id="o-run">$0.26</b><span>saved / run</span></div>
@@ -306,7 +306,7 @@
     <div class="g"><b id="o-yr">$95</b><span>saved / year</span></div>
     <div><b id="o-new">$0.17</b><span>new cost / run</span></div>
   </div>
-  <p class="note">One square = one theater. The real percentage is unknown until we measure it. Max ≈ 85% because of the weekly re-parse.</p>
+  <p class="note">One square = one theater. The real percentage is unknown until we measure it. Max ≈ 95% because of the monthly re-parse.</p>
 </div>
 
 <!-- ───────────── OBSERVABILITY ───────────── -->
@@ -332,7 +332,7 @@
   <polyline fill="none" stroke="var(--paid)" stroke-width="3" stroke-linejoin="round" points="60,100 100,102 140,98 180,101 220,99 260,103 300,100 340,100 360,186 420,182 480,192 540,108 560,186 600,184 660,190 720,180 780,188 820,110 840,186 880,183"/>
   <path d="M640 108 V176" stroke="var(--free)" stroke-width="2" marker-end="url(#arr)" marker-start="url(#arr)"/>
   <text x="652" y="146" class="b" style="fill:var(--free)">saved</text>
-  <text x="540" y="128" text-anchor="middle" class="s">weekly re-parse</text>
+  <text x="540" y="128" text-anchor="middle" class="s">monthly re-parse</text>
   <text x="96" y="285" class="s">Illustration of the chart a per-run table would give you, not real data.</text>
 </svg>
 </div>
