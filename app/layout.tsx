@@ -3,7 +3,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import FeedbackWidget from "@/components/FeedbackWidget";
 import Analytics from "@/components/Analytics";
-import { siteUrl } from "@/lib/site";
+import { siteDescription as description, siteUrl } from "@/lib/site";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -14,8 +14,6 @@ const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
   subsets: ["latin"],
 });
-
-const description = "Theater auditions in one place, updated daily";
 
 // Facebook and other link previews need absolute URLs for og:url and og:image,
 // which metadataBase supplies.
