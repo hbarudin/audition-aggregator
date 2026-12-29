@@ -1,4 +1,6 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
+import { siteDescription, siteUrl } from '@/lib/site';
 import { Audition } from '@/lib/types';
 import { fetchAuditions, VALID_SORTS } from '@/lib/auditionQuery';
 import { newestScrape, upcomingFilter } from '@/lib/expiry';
@@ -6,7 +8,21 @@ import SearchableAuditionTable from '@/components/SearchableAuditionTable';
 import { parseFilters, RawSearchParams } from '@/lib/filterParams';
 import UpdatedAgo from '@/components/UpdatedAgo';
 
+export const metadata: Metadata = {
+  description:
+    'Browse upcoming auditions for actors, singers, and dancers at theaters across the US. Search by show or theater, filter by location, and sort by date.',
+};
+
 export const revalidate = 3600;
+
+// Structured data telling search engines the site's name and what it covers.
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'WebSite',
+  name: 'Audition Aggregator',
+  url: `${siteUrl}/`,
+  description: siteDescription,
+};
 
 export default async function Home({
   searchParams,
@@ -25,6 +41,11 @@ export default async function Home({
 
   return (
     <main className="max-w-6xl mx-auto px-4 py-10">
+      <script
+        type="application/ld+json"
+        // Escaping "<" keeps a value from closing the script tag early.
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }}
+      />
       <header className="mb-8 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0">
           <h1 className="text-2xl font-bold tracking-tight">Audition Aggregator</h1>

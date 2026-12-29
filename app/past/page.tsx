@@ -6,7 +6,11 @@ import { newestScrape, pastFilter } from '@/lib/expiry';
 import SearchableAuditionTable from '@/components/SearchableAuditionTable';
 import { parseFilters, RawSearchParams } from '@/lib/filterParams';
 
-export const metadata: Metadata = { title: 'Past auditions' };
+export const metadata: Metadata = {
+  title: 'Past auditions',
+  description:
+    'Past theater auditions for actors, singers, and dancers across the US. See which shows theaters have been casting and when their auditions were held.',
+};
 
 export const revalidate = 3600;
 

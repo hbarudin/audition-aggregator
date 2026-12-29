@@ -4,7 +4,11 @@ import { supabase } from '@/lib/supabase';
 import { Theater } from '@/lib/types';
 import SearchableTheaterList from '@/components/SearchableTheaterList';
 
-export const metadata: Metadata = { title: 'All theaters' };
+export const metadata: Metadata = {
+  title: 'All theaters',
+  description:
+    'Browse the theaters Audition Aggregator follows across the US, from regional and community stages to summer stock and opera companies, listed by state.',
+};
 
 export const revalidate = 3600;
 
