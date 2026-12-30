@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { buildParseRequest } from './parse';
+import { buildParseRequest, type ParsedAudition } from './parse';
 
 /**
  * Skipping theaters whose page has not changed since their last good parse
@@ -29,13 +29,44 @@ const HASH_HEX = 16;
  * but under the year rule in parse.ts an unchanged page almost always comes
  * back with the same dates, so this need not be frequent. It was 6 days until
  * 2026-12-28, which made the forced re-parse about two-thirds of the daily
- * parse spend; #201 would narrow it to theaters with year-less listings.
+ * parse spend; #201 narrowed it to theaters whose current listings contain
+ * year-less dates (theaters.has_yearless_dates, set at collect time by
+ * hasYearlessDates). Everyone else waits FALLBACK_REPARSE_AFTER_DAYS, since
+ * with every date written out in full there is nothing for today's date to
+ * re-resolve. Having the model return a year-less flag was considered and
+ * rejected: any prompt change invalidates every stored parsed_hash and costs
+ * one full re-parse (~$0.72), the very cost this avoids.
  *
  * 29 days for a 30-day cycle because parsed_at is stamped at collect time, an
  * hour or so after the run starts: a 30-day cutoff would land a few minutes
- * short on day 30 and slip every forced re-parse to day 31.
+ * short on day 30 and slip every forced re-parse to day 31. The fallback's 89
+ * for a 90-day cycle is the same offset.
  */
 export const REPARSE_AFTER_DAYS = 29;
+export const FALLBACK_REPARSE_AFTER_DAYS = 89;
+
+const MONTH_NAME =
+  /\b(jan(uary)?|feb(ruary)?|mar(ch)?|apr(il)?|may|june?|july?|aug(ust)?|sept?(ember)?|oct(ober)?|nov(ember)?|dec(ember)?)\b/i;
+const NUMERIC_DATE = /\b\d{1,2}\/\d{1,2}\b/;
+const FOUR_DIGIT_YEAR = /\b\d{4}\b/;
+
+/**
+ * Whether any listing's as-written date string names a day or month with no
+ * year, e.g. "January 15" or "3/14" (#201). Those are the strings the model
+ * re-resolves against today's date, so only theaters with them need the
+ * shorter forced re-parse. The ISO columns are ignored: they already carry the
+ * model's resolved year; the risk is in the text. Show-level performance dates
+ * need no separate pass, since expandShows has already copied them onto each
+ * listing. Deliberately over-inclusive ("may" the verb, "3/14/27"): a false
+ * positive costs one extra re-parse a month, a false negative a stale date.
+ */
+export function hasYearlessDates(
+  auditions: Pick<ParsedAudition, 'audition_dates' | 'performance_dates'>[]
+): boolean {
+  const yearless = (s: string | null) =>
+    !!s && (MONTH_NAME.test(s) || NUMERIC_DATE.test(s)) && !FOUR_DIGIT_YEAR.test(s);
+  return auditions.some((a) => yearless(a.audition_dates) || yearless(a.performance_dates));
+}
 
 export function fingerprint(text: string, theaterName: string, url: string): string {
   const request = buildParseRequest(text, theaterName, FIXED_DATE);
@@ -66,13 +97,16 @@ export function fromCustomId(customId: string): { theaterId: string; hash: strin
 
 /** Why a theater must be parsed this run, or null if it can be skipped. */
 export function reparseReason(
-  stored: { parsed_hash: string | null; parsed_at: string | null },
+  // has_yearless_dates is optional so this works before the #201 migration
+  // has run; missing counts as false.
+  stored: { parsed_hash: string | null; parsed_at: string | null; has_yearless_dates?: boolean | null },
   hash: string,
   now = Date.now()
 ): string | null {
   if (!stored.parsed_hash || !stored.parsed_at) return 'no previous parse on record';
   if (stored.parsed_hash !== hash) return 'content changed';
   const age = now - new Date(stored.parsed_at).getTime();
-  if (!(age < REPARSE_AFTER_DAYS * 86_400_000)) return `last parsed ${Math.floor(age / 86_400_000)} days ago`;
+  const limit = stored.has_yearless_dates ? REPARSE_AFTER_DAYS : FALLBACK_REPARSE_AFTER_DAYS;
+  if (!(age < limit * 86_400_000)) return `last parsed ${Math.floor(age / 86_400_000)} days ago`;
   return null;
 }

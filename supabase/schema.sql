@@ -26,7 +26,14 @@ create table theaters (
   -- write is retried rather than skipped. Added 2026-12-18; runnable slice:
   -- migration-2026-12-18-parse-fingerprint.sql
   parsed_hash text,
-  parsed_at   timestamptz
+  parsed_at   timestamptz,
+
+  -- Whether the last written parse had any as-written date with a month or
+  -- day but no year ("January 15"). Only those are re-resolved against today,
+  -- so only they get the 30-day forced re-parse; the rest wait 90 (#201).
+  -- Set together with parsed_hash. Added 2026-12-30; runnable slice:
+  -- migration-2026-12-30-yearless-dates.sql
+  has_yearless_dates boolean not null default false
 );
 
 create table auditions (

@@ -177,7 +177,7 @@ re-parse automatically. There is no version number to remember to bump.
 |---|---|
 | No `parsed_hash` / `parsed_at` on record | parse |
 | Hash differs from `theaters.parsed_hash` | parse |
-| Last parse was 29 or more days ago (a 30-day cycle) | parse. A safety net: year-less dates like "January 15" are resolved against today, so an unchanged page still gets a fresh read once a month |
+| Last parse was 29 or more days ago (a 30-day cycle), or 89 or more (a 90-day cycle) if no listing has a year-less date | parse. A safety net: year-less dates like "January 15" are resolved against today, so a theater with any (`theaters.has_yearless_dates`) gets a fresh read once a month; the rest, once a quarter |
 | Theater has an open `Broken page` issue | parse. Only a parse can close that issue |
 | Otherwise | **skip**, and re-stamp `auditions.scraped_at = now()` for that theater |
 
