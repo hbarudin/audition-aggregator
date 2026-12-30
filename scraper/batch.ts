@@ -3,7 +3,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { Theater } from '../lib/types';
 import { describeUsage, extractAuditions, getParseClient } from './parse';
 import { closeIssue, commentOnIssue, fetchOpenScraperIssues } from './github';
-import { fromCustomId, toCustomId } from './fingerprint';
+import { fromCustomId, hasYearlessDates, toCustomId } from './fingerprint';
 import { recordRunCost } from './runs';
 
 /**
@@ -244,7 +244,7 @@ export async function collectBatch(
       console.log(`  → ${name}: no current auditions (${usage})`);
       const issue = brokenIssues.get(theater.name);
       if (issue) console.log(`  → ${name}: issue #${issue} left open; the page reads but lists nothing, so triage should look`);
-      await recordParsed(sb, theater, hash);
+      await recordParsed(sb, theater, hash, false);
       continue;
     }
 
@@ -264,7 +264,7 @@ export async function collectBatch(
 
     console.log(`  → ${name}: ${auditions.length} audition(s) saved (${usage})`);
     summary.auditions += auditions.length;
-    await recordParsed(sb, theater, hash);
+    await recordParsed(sb, theater, hash, hasYearlessDates(auditions));
 
     // Only a page that yields listings counts as recovered. One that reads but
     // lists nothing could be the wrong page entirely, which is a triage call.
@@ -290,12 +290,20 @@ export async function collectBatch(
  * A failure here is harmless -- the theater is simply re-parsed tomorrow --
  * but it is logged, because a missing grant or column would otherwise turn
  * the whole optimisation off without a word.
+ *
+ * has_yearless_dates (#201) rides the same write: it describes the listings
+ * just saved, so it must never be updated when they were not.
  */
-async function recordParsed(sb: SupabaseClient, theater: Theater, hash: string | null): Promise<void> {
+async function recordParsed(
+  sb: SupabaseClient,
+  theater: Theater,
+  hash: string | null,
+  hasYearless: boolean
+): Promise<void> {
   if (!hash) return; // submitted before #185; nothing to record
   const { error } = await sb
     .from('theaters')
-    .update({ parsed_hash: hash, parsed_at: new Date().toISOString() })
+    .update({ parsed_hash: hash, parsed_at: new Date().toISOString(), has_yearless_dates: hasYearless })
     .eq('id', theater.id);
   if (error) console.log(`  → ${theater.name}: could not record parse fingerprint (${error.message})`);
 }

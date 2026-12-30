@@ -14,6 +14,9 @@ export interface Theater {
   // parse, and when. Null until a parse has been written. See scraper/fingerprint.ts.
   parsed_hash: string | null;
   parsed_at: string | null;
+  // #201: the last written parse had as-written dates with no year, which is
+  // what earns the shorter forced re-parse interval.
+  has_yearless_dates: boolean;
 }
 
 export interface Audition {
